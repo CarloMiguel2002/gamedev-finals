@@ -5,9 +5,9 @@ using UnityEngine;
 /// <summary>
 /// Wall running for the Starter Assets FirstPersonController. Put it on PlayerCapsule.
 ///
-/// Start: in the air, moving fast (Min Speed) mostly along a wall on your left or right, holding forward.
+/// Start: in the air, moving fast (Min Speed) mostly along a wall on your left or right, holding W + strafing into the wall (W+A for left wall, W+D for right wall).
 /// Run:   you keep your speed along the wall, with a small upward boost and light gravity.
-/// End:   after Max Duration, or when you let go of forward, run off the end of the wall, or touch the ground.
+/// End:   after Max Duration, or when you let go of W or the strafe key into the wall, run off the end of the wall, or touch the ground.
 /// Jump:  Space during a wall run kicks you up and away from the wall with a small speed boost.
 ///        Bounce between facing walls to chain runs (each jump adds the boost, up to momentum's max speed).
 ///
@@ -124,15 +124,19 @@ public class FirstPersonWallRun : MonoBehaviour
     void TryStart()
     {
         if (fpc.Grounded || fpc.MovementSuspended || input == null) return;
-        if (input.move.y < 0.5f) return; // must be holding forward
+        if (input.move.y < 0.5f) return; // must be holding W (forward)
 
         Vector3 horizontal = fpc.LastMoveVelocity;
         horizontal.y = 0f;
         if (horizontal.magnitude < minSpeed) return;
         if (!HighEnoughAboveGround()) return;
 
-        for (int s = 1; s >= -1; s -= 2) // check right, then left
+        for (int s = 1; s >= -1; s -= 2) // s = +1 (right wall), s = -1 (left wall)
         {
+            // Must be strafing toward that wall: W+D for right wall (s = +1), W+A for left wall (s = -1)
+            if (s == 1 && input.move.x < 0.3f) continue;
+            if (s == -1 && input.move.x > -0.3f) continue;
+
             Vector3 direction = transform.right * s;
             if (!FindWall(direction, out RaycastHit hit)) continue;
 
@@ -190,9 +194,10 @@ public class FirstPersonWallRun : MonoBehaviour
             return;
         }
 
-        // Still a wall beside us?
+        // Still holding W + strafing into the wall (D for right, A for left), and still a wall beside us?
         bool holdingForward = input != null && input.move.y > 0.3f;
-        if (!holdingForward || runTime > maxDuration || !FindWall(-wallNormal, out RaycastHit hit))
+        bool holdingIntoWall = input != null && (side == 1 ? input.move.x > 0.2f : input.move.x < -0.2f);
+        if (!holdingForward || !holdingIntoWall || runTime > maxDuration || !FindWall(-wallNormal, out RaycastHit hit))
         {
             End();
             return;
