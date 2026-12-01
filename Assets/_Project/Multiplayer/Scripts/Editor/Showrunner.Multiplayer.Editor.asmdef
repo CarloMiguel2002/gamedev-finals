@@ -1,0 +1,24 @@
+{
+  "name": "Showrunner.Multiplayer.Editor",
+  "rootNamespace": "Showrunner.Multiplayer.Editor",
+  "references": [
+    "Showrunner.Multiplayer",
+    "Showrunner.Player",
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport",
+    "Unity.Collections",
+    "Unity.Cinemachine",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

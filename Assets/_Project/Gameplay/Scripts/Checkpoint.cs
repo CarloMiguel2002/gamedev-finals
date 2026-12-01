@@ -1,0 +1,38 @@
+using UnityEngine;
+
+namespace Showrunner.Gameplay
+{
+    [RequireComponent(typeof(Collider))]
+    public class Checkpoint : MonoBehaviour
+    {
+        [SerializeField] Vector3 spawnOffset = Vector3.zero;
+
+        public static bool HasCurrent { get; private set; }
+        public static Vector3 CurrentPosition { get; private set; }
+        public static Quaternion CurrentRotation { get; private set; }
+
+        public Vector3 SpawnPosition => transform.TransformPoint(spawnOffset);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => HasCurrent = false;
+
+        void Reset() => GetComponent<Collider>().isTrigger = true;
+
+        void OnTriggerEnter(Collider other)
+        {
+            if (other.GetComponentInParent<CharacterController>() == null) return;
+            var netObj = other.GetComponentInParent<Unity.Netcode.NetworkObject>();
+            if (netObj != null && netObj.IsSpawned && !netObj.IsOwner) return;
+
+            HasCurrent = true;
+            CurrentPosition = SpawnPosition;
+            CurrentRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        }
+
+        void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(0.2f, 1f, 0.4f, 0.8f);
+            Gizmos.DrawWireSphere(SpawnPosition + Vector3.up * 0.5f, 0.5f);
+        }
+    }
+}
