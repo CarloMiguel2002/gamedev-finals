@@ -24,7 +24,6 @@ namespace Showrunner.Player
         [SerializeField] float followRate = 14f;
         [SerializeField] float gripRate = 30f;
         [SerializeField] float sprintSwing = 0.18f;
-        [SerializeField] float sprintSwingSpeed = 9f;
         [Range(0f, 1f)] [SerializeField] float mantleRelease = 0.75f;
         [Range(0f, 1f)] [SerializeField] float vaultRelease = 0.6f;
 
@@ -163,7 +162,7 @@ namespace Showrunner.Player
                     target = new Vector3(side * 0.2f, -0.38f, 0.32f + 0.08f * swing);
                     return false;
 
-                case MovementStateId.Ground when pose.HorizontalSpeed > sprintSwingSpeed:
+                case MovementStateId.Ground when pose.HorizontalSpeed > (movement.Profile != null ? movement.Profile.runSpeed * 0.75f : 6.75f):
                     target = new Vector3(side * 0.2f, -0.32f + 0.12f * Mathf.Max(swing, 0f), 0.3f + sprintSwing * swing);
                     return false;
 

@@ -19,6 +19,8 @@ namespace Showrunner.Player
         const int MaxTicksPerFrame = 6;
         const float JumpGroundIgnoreTime = 0.1f;
         const float SnapDistance = 0.5f;
+        const float CrouchHeightRatio = 0.55f;
+        const float CrouchTransitionTime = 0.12f;
 
         [SerializeField] MovementProfile profile;
         [SerializeField] Transform viewRoot;
@@ -66,19 +68,23 @@ namespace Showrunner.Player
         internal bool CrouchHeld { get; private set; }
         internal bool CrouchPressed { get; private set; }
         internal bool JumpBuffered => jumpBufferTimer > 0f;
-        internal bool CanCoyoteJump => SimTime - lastSupportedTime <= profile.coyoteTime;
+        internal bool CanCoyoteJump => SimTime - lastSupportedTime <= profile.inputForgiveness;
         internal int AirJumpsLeft { get; set; }
         internal float SimTime { get; private set; }
         internal float LastCrouchPressTime { get; private set; } = float.NegativeInfinity;
         internal Vector3 Forward => MovementUtility.Flat(transform.forward).normalized;
         internal Vector3 Feet => MovementUtility.Feet(Controller);
+        internal float RecentHorizontalSpeed =>
+            SimTime - recentSpeedTime <= Mathf.Max(profile.inputForgiveness, 0.12f)
+                ? Mathf.Max(HorizontalSpeed, recentSpeed)
+                : HorizontalSpeed;
 
         internal float WishSpeed
         {
             get
             {
                 if (WishDirection == Vector3.zero) return 0f;
-                float top = IsCrouched && IsGrounded ? profile.crouchSpeed : profile.runSpeed;
+                float top = IsCrouched && IsGrounded ? profile.CrouchSpeed : profile.runSpeed;
                 return input.analogMovement ? top * Mathf.Clamp01(MoveInput.magnitude) : top;
             }
         }
@@ -91,6 +97,8 @@ namespace Showrunner.Player
         float jumpBufferTimer;
         float groundIgnoreTimer;
         float lastSupportedTime = float.NegativeInfinity;
+        float recentSpeed;
+        float recentSpeedTime = float.NegativeInfinity;
         bool crouchPressLatched;
 
         float standingHeight;
@@ -132,7 +140,7 @@ namespace Showrunner.Player
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            if (input.ConsumeJumpPress()) jumpBufferTimer = Mathf.Max(profile.jumpBufferTime, TickDelta);
+            if (input.ConsumeJumpPress()) jumpBufferTimer = Mathf.Max(profile.inputForgiveness, TickDelta);
             if (input.ConsumeCrouchPress()) crouchPressLatched = true;
 
             accumulator += dt;
@@ -160,6 +168,14 @@ namespace Showrunner.Player
             ProbeGround();
             UpdateStance(dt);
             if (IsGrounded && IsSupportedState(State)) lastSupportedTime = SimTime;
+
+            float speed = HorizontalSpeed;
+            float memoryWindow = Mathf.Max(profile.inputForgiveness, 0.12f);
+            if (speed >= recentSpeed || SimTime - recentSpeedTime > memoryWindow)
+            {
+                recentSpeed = speed;
+                recentSpeedTime = SimTime;
+            }
 
             current.Tick(dt);
             if (current.UsesPhysicsMove) Move(dt);
@@ -224,41 +240,51 @@ namespace Showrunner.Player
         {
             float speed = HorizontalSpeed;
             if (speed < 0.001f) return;
-            float drop = Mathf.Max(speed, profile.stopSpeed) * friction * dt;
+            float drop = Mathf.Max(speed, profile.StopSpeed) * friction * dt;
             float scale = Mathf.Max(speed - drop, 0f) / speed;
             velocity.x *= scale;
             velocity.z *= scale;
         }
 
-        internal void Accelerate(float wishSpeed, float accelerate, float dt) =>
-            AddSpeed(wishSpeed, wishSpeed, accelerate, dt);
+        internal void Accelerate(float wishSpeed, float accelerate, float dt)
+        {
+            if (WishDirection == Vector3.zero) return;
+            float add = wishSpeed - Vector3.Dot(HorizontalVelocity, WishDirection);
+            if (add <= 0f) return;
+            velocity += WishDirection * Mathf.Min(accelerate * wishSpeed * dt, add);
+        }
 
         internal void AirAccelerate(float dt)
         {
-            float wishSpeed = WishSpeed;
-            AddSpeed(Mathf.Min(wishSpeed, profile.airStrafeSpeed), wishSpeed, profile.airAccelerate, dt);
-            AddSpeed(Mathf.Min(wishSpeed, profile.airControlSpeed), wishSpeed, profile.airAccelerate, dt);
-        }
+            Vector3 wish = WishDirection;
+            if (wish == Vector3.zero) return;
 
-        void AddSpeed(float speedLimit, float wishSpeed, float accelerate, float dt)
-        {
-            if (WishDirection == Vector3.zero) return;
-            float add = speedLimit - Vector3.Dot(HorizontalVelocity, WishDirection);
+            Vector3 horizontal = HorizontalVelocity;
+            float prevSpeed = horizontal.magnitude;
+            float wishSpeed = WishSpeed;
+            float add = wishSpeed - Vector3.Dot(horizontal, wish);
             if (add <= 0f) return;
-            velocity += WishDirection * Mathf.Min(accelerate * wishSpeed * dt, add);
+
+            Vector3 next = horizontal + wish * Mathf.Min(profile.AirAcceleration * dt, add);
+            float cap = Mathf.Max(prevSpeed, wishSpeed);
+            float nextSpeed = next.magnitude;
+            if (nextSpeed > cap && nextSpeed > 0.001f) next *= cap / nextSpeed;
+
+            velocity.x = next.x;
+            velocity.z = next.z;
         }
 
         internal void LimitSpeed()
         {
             float speed = HorizontalSpeed;
-            if (speed <= profile.maxSpeed) return;
-            float scale = profile.maxSpeed / speed;
+            if (speed <= profile.MaxSpeed) return;
+            float scale = profile.MaxSpeed / speed;
             velocity.x *= scale;
             velocity.z *= scale;
         }
 
         internal void ApplyGravity(float dt) =>
-            velocity.y = Mathf.Max(velocity.y - profile.gravity * dt, -profile.terminalFallSpeed);
+            velocity.y = Mathf.Max(velocity.y - profile.Gravity * dt, -profile.TerminalFallSpeed);
 
         internal void Jump(float upSpeed, JumpKind kind)
         {
@@ -318,13 +344,13 @@ namespace Showrunner.Player
         {
             bool want = State == MovementStateId.Slide || State == MovementStateId.Roll ||
                         (CrouchHeld && State != MovementStateId.WallRun && !IsTraversing);
-            float crouchHeight = Mathf.Clamp(profile.crouchHeight, Controller.radius * 2f + 0.01f, standingHeight);
+            float crouchHeight = Mathf.Clamp(standingHeight * CrouchHeightRatio, Controller.radius * 2f + 0.01f, standingHeight);
             if (!want && Controller.height < standingHeight - 0.001f && !CanStandUp()) want = true;
             IsCrouched = want;
 
             float target = want ? crouchHeight : standingHeight;
             if (Mathf.Approximately(Controller.height, target)) return;
-            float rate = (standingHeight - crouchHeight) / profile.crouchTransitionTime;
+            float rate = (standingHeight - crouchHeight) / CrouchTransitionTime;
             SetHeight(Mathf.MoveTowards(Controller.height, target, rate * dt));
         }
 
@@ -361,6 +387,8 @@ namespace Showrunner.Player
             IsGrounded = false;
             jumpBufferTimer = 0f;
             lastSupportedTime = float.NegativeInfinity;
+            recentSpeed = 0f;
+            recentSpeedTime = float.NegativeInfinity;
             AirJumpsLeft = profile.airJumps;
             foreach (MovementState state in states) state.Reset();
             accumulator = 0f;

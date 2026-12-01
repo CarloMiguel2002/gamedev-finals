@@ -334,8 +334,8 @@ namespace Showrunner.Player
         // Lines the body up with the camera, once the camera has moved.
         void PlaceOwnBody()
         {
-            Transform view = movement.CameraRoot;
-            if (view == null) return;
+            Transform cameraRoot = view != null ? view.CameraRoot : null;
+            if (cameraRoot == null) return;
 
             // The camera turns right over in a roll, so it would look through the body: show the plain arms instead.
             bool show = state.State != MovementStateId.Roll;
@@ -349,14 +349,14 @@ namespace Showrunner.Player
 
             // Keep the neck just behind the camera. On a wall the feet swing out to it, so the body has further to move.
             Vector3 forward = MovementUtility.Flat(transform.forward).normalized;
-            Vector3 offset = MovementUtility.Flat(view.position - forward * neckBehindCamera - head.position);
+            Vector3 offset = MovementUtility.Flat(cameraRoot.position - forward * neckBehindCamera - head.position);
             float limit = state.State == MovementStateId.WallRun ? Mathf.Max(maxBodyShift, maxWallRunShift) : maxBodyShift;
             shift = Vector3.ClampMagnitude(shift + body.parent.InverseTransformVector(offset), limit);
             shift.y = 0f;
             body.localPosition = new Vector3(shift.x, feetHeight, shift.z);
 
             // When the camera dips lower than the pose does, lower the body too, or the camera ends up inside the chest.
-            sink = Mathf.Max(0f, head.position.y - view.position.y);
+            sink = Mathf.Max(0f, head.position.y - cameraRoot.position.y);
             body.position += Vector3.down * sink;
         }
 

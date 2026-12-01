@@ -4,9 +4,9 @@ namespace Showrunner.Player
 {
     internal sealed class MantleState : MovementState
     {
-        const float MinDuration = 0.2f;
-        const float ForwardStart = 0.5f;
-        const float RiseEnd = 0.7f;
+        const float MinDuration = 0.18f;
+        const float ForwardStart = 0.35f;
+        const float RiseEnd = 0.75f;
 
         Ledge pending, ledge;
         Vector3 climbStart;
@@ -19,9 +19,11 @@ namespace Showrunner.Player
 
         public override bool CanEnter()
         {
-            if (m.MoveInput.y < 0.5f) return false;
+            if (!m.JumpBuffered || m.MoveInput.y < 0.3f) return false;
             Vector3 feet = m.Feet;
-            if (!LedgeProbe.TryFind(m, feet, m.Forward, P.mantleMinHeight, P.mantleMaxHeight, P.mantleReach, out Ledge found) ||
+            float minHeight = m.Controller.stepOffset + 0.1f;
+            float reach = m.Controller.radius * 1.2f;
+            if (!LedgeProbe.TryFind(m, feet, m.Forward, minHeight, P.mantleMaxHeight, reach, out Ledge found) ||
                 !found.CanStand)
                 return false;
             Vector3 raised = new Vector3(feet.x, found.StandFeet.y, feet.z);
@@ -37,14 +39,15 @@ namespace Showrunner.Player
             m.AnchorNormal = ledge.Normal;
             climbStart = m.Feet;
             time = 0f;
-            exitSpeed = Mathf.Max(m.HorizontalSpeed, P.mantleExitSpeed);
+            exitSpeed = Mathf.Clamp(Mathf.Max(m.RecentHorizontalSpeed, P.MantleExitSpeed),
+                                    P.MantleExitSpeed, P.runSpeed * 1.15f);
             m.velocity = Vector3.zero;
             m.ClearJumpBuffer();
 
             float rise = Mathf.Max(0f, ledge.StandFeet.y - climbStart.y);
             float across = MovementUtility.Flat(ledge.StandFeet - climbStart).magnitude;
-            float forwardSpeed = Mathf.Max(P.mantleForwardSpeed, exitSpeed);
-            duration = Mathf.Max(MinDuration, rise / P.mantleClimbSpeed + across / forwardSpeed);
+            float forwardSpeed = Mathf.Max(P.MantleForwardSpeed, exitSpeed);
+            duration = Mathf.Max(MinDuration, rise / P.MantleClimbSpeed + across / forwardSpeed);
         }
 
         public override void Tick(float dt)

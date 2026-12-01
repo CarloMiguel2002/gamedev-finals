@@ -16,24 +16,23 @@ namespace Showrunner.Player
                 return;
             }
 
-            if (m.TryEnter(MovementStateId.Vault) || m.TryEnter(MovementStateId.Mantle)) return;
-
             if (m.JumpBuffered)
             {
+                if (m.TryEnter(MovementStateId.Vault) || m.TryEnter(MovementStateId.Mantle)) return;
                 m.Jump(P.JumpVelocity, JumpKind.Ground);
                 m.SetState(MovementStateId.Air);
                 return;
             }
 
-            if (m.CrouchPressed && m.HorizontalSpeed > P.crouchSpeed)
+            if (m.CrouchPressed && m.HorizontalSpeed > P.CrouchSpeed)
             {
                 m.SetState(MovementStateId.Slide);
                 return;
             }
 
             m.velocity.y = 0f;
-            m.ApplyFriction(P.friction, dt);
-            m.Accelerate(m.WishSpeed, P.groundAccelerate, dt);
+            m.ApplyFriction(P.Friction, dt);
+            m.Accelerate(m.WishSpeed, P.GroundAccelerate, dt);
             m.LimitSpeed();
         }
     }

@@ -16,18 +16,15 @@ namespace Showrunner.Player
         [Range(0f, 0.6f)] [SerializeField] float stepVariation = 0.25f;
         [SerializeField] float walkStepRate = 1.8f;
         [SerializeField] float sprintStepRate = 2.8f;
-        [SerializeField] float fullBobSpeed = 12f;
         [SerializeField] float headDrift = 0.012f;
         [SerializeField] float bobFadeTime = 0.15f;
 
         [SerializeField] float walkStrafeLean = 0.75f;
         [SerializeField] float sprintStrafeLean = 3f;
-        [SerializeField] float sprintLeanSpeed = 9f;
         [SerializeField] float sprintTurnLean = 1f;
         [SerializeField] float maxTurnLean = 3f;
         [SerializeField] float slideLean = 6f;
         [SerializeField] float slideSteerLean = 3f;
-        [SerializeField] float slideLeanFullSpeed = 8f;
         [SerializeField] float wallRunLean = 12f;
         [SerializeField] float leanSmoothTime = 0.12f;
 
@@ -135,12 +132,13 @@ namespace Showrunner.Player
             if (cameraRoot == null || dt <= 0f) return;
 
             PlayerPose pose = movement.Pose;
+            float runSpeed = movement.Profile != null ? movement.Profile.runSpeed : 9f;
             float speed = pose.HorizontalSpeed;
             Vector2 move = input != null ? input.move : Vector2.zero;
 
             bool stepping = pose.Grounded && pose.State == MovementStateId.Ground && speed > 0.5f;
-            float speedFactor = Mathf.Clamp(speed / fullBobSpeed, 0f, 1.2f);
-            float strength = Mathf.Max(speedFactor, walkBobStrength * Mathf.Clamp01(speed / (fullBobSpeed * 0.5f)));
+            float speedFactor = Mathf.Clamp(speed / runSpeed, 0f, 1.2f);
+            float strength = Mathf.Max(speedFactor, walkBobStrength * Mathf.Clamp01(speed / (runSpeed * 0.5f)));
             bobWeight = Mathf.SmoothDamp(bobWeight, stepping ? strength : 0f, ref bobWeightVelocity, bobFadeTime);
             if (stepping) AdvanceSteps(Mathf.Lerp(walkStepRate, sprintStepRate, Mathf.Clamp01(speedFactor)), dt);
 
@@ -154,7 +152,7 @@ namespace Showrunner.Player
             float yaw = transform.eulerAngles.y;
             turnRate = Mathf.Lerp(turnRate, Mathf.DeltaAngle(lastYaw, yaw) / dt, 1f - Mathf.Exp(-10f * dt));
             lastYaw = yaw;
-            lean = Mathf.SmoothDamp(lean, TargetLean(pose, move.x, speed), ref leanVelocity, leanSmoothTime);
+            lean = Mathf.SmoothDamp(lean, TargetLean(pose, move.x, speed, runSpeed), ref leanVelocity, leanSmoothTime);
 
             float mantleY = pose.State == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * pose.Progress) : 0f;
             float roll = rollFlip && pose.State == MovementStateId.Roll ? 360f * MovementUtility.SmootherStep(pose.Progress) : 0f;
@@ -180,7 +178,7 @@ namespace Showrunner.Player
             stepPhase = Mathf.Repeat(stepPhase, 2f * Mathf.PI);
         }
 
-        float TargetLean(in PlayerPose pose, float strafe, float speed)
+        float TargetLean(in PlayerPose pose, float strafe, float speed, float runSpeed)
         {
             strafe = Mathf.Clamp(strafe, -1f, 1f);
             switch (pose.State)
@@ -188,10 +186,11 @@ namespace Showrunner.Player
                 case MovementStateId.WallRun:
                     return pose.WallSide * wallRunLean;
                 case MovementStateId.Slide:
-                    float slideWeight = slideLeanFullSpeed > 0f ? Mathf.Clamp01(speed / slideLeanFullSpeed) : 1f;
+                    float slideFull = runSpeed * 0.7f;
+                    float slideWeight = slideFull > 0f ? Mathf.Clamp01(speed / slideFull) : 1f;
                     return (-slideLean - strafe * slideSteerLean) * slideWeight;
                 case MovementStateId.Ground:
-                    if (speed < sprintLeanSpeed) return -strafe * walkStrafeLean;
+                    if (speed < runSpeed * 0.75f) return -strafe * walkStrafeLean;
                     float turnLean = Mathf.Clamp(turnRate * sprintTurnLean / 100f, -maxTurnLean, maxTurnLean);
                     return -strafe * sprintStrafeLean - turnLean;
                 case MovementStateId.Air:
