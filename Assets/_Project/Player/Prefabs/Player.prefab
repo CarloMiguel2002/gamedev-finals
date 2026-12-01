@@ -187,7 +187,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8997996947095583982}
   - component: {fileID: 8616685848737228382}
-  - component: {fileID: 1978471637655604388}
   - component: {fileID: 5420857361349278248}
   - component: {fileID: 8616685848737228376}
   - component: {fileID: 601837772398529697}
@@ -195,7 +194,6 @@ GameObject:
   - component: {fileID: 6966128921502556796}
   - component: {fileID: 3524885856394777249}
   - component: {fileID: 3740845711426178261}
-  - component: {fileID: 3052471384875774461}
   - component: {fileID: 555057806219465046}
   m_Layer: 8
   m_Name: Player
@@ -246,23 +244,6 @@ CharacterController:
   m_SkinWidth: 0.02
   m_MinMoveDistance: 0
   m_Center: {x: 0, y: 0.93, z: 0}
---- !u!114 &1978471637655604388
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8616685848737228372}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 909d917d73a63f940ac158d02e936645, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  pushLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  canPush: 0
-  strength: 1.1
 --- !u!114 &5420857361349278248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -410,7 +391,6 @@ MonoBehaviour:
   gripTilt: 35
   mantleRelease: {x: 0.6, y: 0.95}
   vaultRelease: 0.6
-  climbReachRate: 4
   relaxedCurl: 22
   gripCurl: 65
   footPlacement: 1
@@ -485,25 +465,16 @@ MonoBehaviour:
   landingDip: 0.011
   maxLandingDip: 0.15
   minLandingSpeed: 3
-  stumbleDip: 0.3
-  stumblePitch: 10
+  hardLandingDip: 0.3
+  hardLandingPitch: 10
   jumpPitch: 1.5
   vaultDip: 0.06
   vaultPitch: 9
-  ledgeCatchDip: 0.12
-  ledgeCatchPitch: 4
   mantleGrabDip: 0.1
   springFrequency: 3.4
   springDamping: 0.45
   mantleLift: 0.06
-  climbBob: 0.05
-  climbReachRate: 4
-  climbLookUp: 6
-  hangLookUp: 22
-  shimmySway: 0.03
-  shimmyRate: 3
   rollFlip: 1
-  traversalSmoothTime: 0.1
 --- !u!114 &3740845711426178261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -520,37 +491,6 @@ MonoBehaviour:
   horizontalFov: 90
   speedKick: 12
   smoothTime: 0.25
---- !u!114 &3052471384875774461
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8616685848737228372}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2c627f82221ce164eb3be842d8b77f8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerGrab
-  pickupRange: 3.5
-  maxMass: 25
-  grabLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  heldPosition: {x: 0.35, y: -0.15, z: 0.7}
-  holdStiffness: 25
-  rotationStiffness: 15
-  maxFollowSpeed: 25
-  dropDistance: 2.5
-  throwPower: 48
-  aimDistance: 100
-  fullSpeedMass: 5
-  minThrowSpeedFraction: 0.3
-  throwSpin: 12
-  throwSpinRandomness: 0.3
-  inheritPlayerVelocity: 1
-  showCrosshair: 1
-  showPrompts: 1
 --- !u!114 &555057806219465046
 MonoBehaviour:
   m_ObjectHideFlags: 0

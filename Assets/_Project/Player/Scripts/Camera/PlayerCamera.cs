@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Showrunner.Player
 {
@@ -30,30 +31,19 @@ namespace Showrunner.Player
         [SerializeField] float landingDip = 0.011f;
         [SerializeField] float maxLandingDip = 0.15f;
         [SerializeField] float minLandingSpeed = 3f;
-        [SerializeField] float stumbleDip = 0.3f;
-        [SerializeField] float stumblePitch = 10f;
+        [FormerlySerializedAs("stumbleDip")] [SerializeField] float hardLandingDip = 0.3f;
+        [FormerlySerializedAs("stumblePitch")] [SerializeField] float hardLandingPitch = 10f;
         [SerializeField] float jumpPitch = 1.5f;
         [SerializeField] float vaultDip = 0.06f;
         [SerializeField] float vaultPitch = 9f;
-        [SerializeField] float ledgeCatchDip = 0.12f;
-        [SerializeField] float ledgeCatchPitch = 4f;
         [SerializeField] float mantleGrabDip = 0.1f;
         [SerializeField] float springFrequency = 3.4f;
         [Range(0.1f, 1f)] [SerializeField] float springDamping = 0.45f;
 
         [SerializeField] float mantleLift = 0.06f;
-        [SerializeField] float climbBob = 0.05f;
-        [SerializeField] float climbReachRate = 4f;
-        [SerializeField] float climbLookUp = 6f;
-        [SerializeField] float hangLookUp = 22f;
-        [SerializeField] float shimmySway = 0.03f;
-        [SerializeField] float shimmyRate = 3f;
         [SerializeField] bool rollFlip = true;
-        [SerializeField] float traversalSmoothTime = 0.1f;
 
         public float StepPhase => stepPhase;
-        public float ClimbPhase => climbPhase;
-        public float ShimmyPhase => shimmyPhase;
         public float BobWeight => bobWeight;
 
         struct Spring
@@ -74,13 +64,10 @@ namespace Showrunner.Player
         PlayerInputState input;
         Transform cameraRoot;
 
-        float stepPhase, climbPhase, shimmyPhase, driftTime;
+        float stepPhase, driftTime;
         float stepDipScale = 1f, stepSwayScale = 1f;
         float bobWeight, bobWeightVelocity;
         float lean, leanVelocity, turnRate, lastYaw;
-        float climbWeight, climbWeightVelocity;
-        float shimmyWeight, shimmyWeightVelocity;
-        float traversalPitch, traversalPitchVelocity;
         float rollTimer = -1f;
         Spring dip, pitchKick;
 
@@ -107,7 +94,6 @@ namespace Showrunner.Player
             movement.StateChanged -= OnStateChanged;
             dip = pitchKick = default;
             bobWeight = bobWeightVelocity = lean = leanVelocity = 0f;
-            climbWeight = shimmyWeight = traversalPitch = 0f;
             rollTimer = -1f;
             if (cameraRoot == null) return;
             cameraRoot.localPosition = Vector3.up * movement.StandingEyeHeight;
@@ -116,19 +102,23 @@ namespace Showrunner.Player
 
         void OnJumped(JumpKind kind) => KickPitch(-jumpPitch);
 
-        void OnLanded(float impact)
+        void OnLanded(float impact, LandingKind kind)
         {
-            if (impact >= minLandingSpeed) Dip(Mathf.Min(impact * landingDip, maxLandingDip));
+            if (kind == LandingKind.Hard)
+            {
+                Dip(hardLandingDip);
+                KickPitch(hardLandingPitch);
+            }
+            else if (kind == LandingKind.Normal && impact >= minLandingSpeed)
+            {
+                Dip(Mathf.Min(impact * landingDip, maxLandingDip));
+            }
         }
 
         void OnStateChanged(MovementStateId from, MovementStateId to)
         {
             switch (to)
             {
-                case MovementStateId.Stumble:
-                    Dip(stumbleDip);
-                    KickPitch(stumblePitch);
-                    break;
                 case MovementStateId.Roll:
                     rollTimer = 0f;
                     break;
@@ -136,11 +126,7 @@ namespace Showrunner.Player
                     Dip(vaultDip);
                     KickPitch(vaultPitch);
                     break;
-                case MovementStateId.LedgeHang:
-                    Dip(ledgeCatchDip);
-                    KickPitch(ledgeCatchPitch);
-                    break;
-                case MovementStateId.Mantle when from != MovementStateId.LedgeHang:
+                case MovementStateId.Mantle:
                     Dip(mantleGrabDip);
                     break;
             }
@@ -161,7 +147,7 @@ namespace Showrunner.Player
             float speed = movement.HorizontalSpeed;
             Vector2 move = input != null ? input.move : Vector2.zero;
 
-            bool stepping = movement.IsGrounded && (state == MovementStateId.Ground || state == MovementStateId.Stumble) && speed > 0.5f;
+            bool stepping = movement.IsGrounded && state == MovementStateId.Ground && speed > 0.5f;
             float speedFactor = Mathf.Clamp(speed / profile.sprintSpeed, 0f, 1.2f);
             float strength = Mathf.Max(speedFactor, walkBobStrength * Mathf.Clamp01(speed / profile.walkSpeed));
             bobWeight = Mathf.SmoothDamp(bobWeight, stepping ? strength : 0f, ref bobWeightVelocity, bobFadeTime);
@@ -179,27 +165,13 @@ namespace Showrunner.Player
             lastYaw = yaw;
             lean = Mathf.SmoothDamp(lean, TargetLean(state, move.x, speed), ref leanVelocity, leanSmoothTime);
 
-            bool climbing = state == MovementStateId.WallClimb;
-            if (climbing) climbPhase += Mathf.PI * climbReachRate * dt;
-            climbWeight = Mathf.SmoothDamp(climbWeight, climbing ? 1f : 0f, ref climbWeightVelocity, traversalSmoothTime);
-            float climbY = -Squared(Mathf.Sin(climbPhase)) * climbBob * climbWeight;
-
-            bool shimmying = state == MovementStateId.LedgeHang && Mathf.Abs(move.x) > 0.1f;
-            if (shimmying) shimmyPhase += Mathf.PI * shimmyRate * dt;
-            shimmyWeight = Mathf.SmoothDamp(shimmyWeight, shimmying ? 1f : 0f, ref shimmyWeightVelocity, traversalSmoothTime);
-            float shimmyX = Mathf.Sin(shimmyPhase) * shimmySway * shimmyWeight;
-
             float mantleY = state == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * movement.TraversalProgress) : 0f;
-            traversalPitch = Mathf.SmoothDamp(traversalPitch, TraversalLook(state), ref traversalPitchVelocity, traversalSmoothTime);
 
             dip.Step(springFrequency, springDamping, dt);
             pitchKick.Step(springFrequency, springDamping, dt);
 
-            cameraRoot.localPosition = new Vector3(
-                stepX + shimmyX,
-                movement.EyeHeight + stepY + climbY + mantleY + dip.Value,
-                0f);
-            float pitch = (look != null ? look.Pitch : 0f) + pitchKick.Value + traversalPitch + RollAngle(profile, dt);
+            cameraRoot.localPosition = new Vector3(stepX, movement.EyeHeight + stepY + mantleY + dip.Value, 0f);
+            float pitch = (look != null ? look.Pitch : 0f) + pitchKick.Value + RollAngle(profile, dt);
             cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, lean);
         }
 
@@ -226,21 +198,6 @@ namespace Showrunner.Player
                 return 0f;
             }
             return 360f * MovementUtility.SmootherStep(t);
-        }
-
-        float TraversalLook(MovementStateId state)
-        {
-            switch (state)
-            {
-                case MovementStateId.WallClimb:
-                    return -climbLookUp;
-                case MovementStateId.LedgeHang:
-                    return -hangLookUp;
-                case MovementStateId.Mantle when movement.PreviousState == MovementStateId.LedgeHang:
-                    return -hangLookUp * (1f - MovementUtility.SmootherStep(movement.TraversalProgress / 0.6f));
-                default:
-                    return 0f;
-            }
         }
 
         float TargetLean(MovementStateId state, float strafe, float speed)

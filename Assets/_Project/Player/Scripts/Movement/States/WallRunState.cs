@@ -7,6 +7,7 @@ namespace Showrunner.Player
         const float EntryBlendTime = 0.06f;
         const float StickSpeed = 1f;
         const float StayReachBonus = 0.25f;
+        const float SameWallAngle = 20f;
 
         Vector3 pendingNormal, pendingAlong;
         int pendingSide;
@@ -14,13 +15,17 @@ namespace Showrunner.Player
         float runTime, speed;
         bool jumped;
 
+        Vector3 lastWallNormal;
+        float lastWallTime = float.NegativeInfinity;
+        float coyoteUntil = float.NegativeInfinity;
+
         public WallRunState(PlayerMovement movement) : base(movement) { }
 
         public override MovementStateId Id => MovementStateId.WallRun;
 
         public override bool CanEnter()
         {
-            if (m.IsCrouched || m.AirTime < P.wallRunMinAirTime || m.MoveInput.y < 0.5f) return false;
+            if (m.IsCrouched || m.TimeInState < P.wallRunMinAirTime || m.MoveInput.y < 0.5f) return false;
             Vector3 horizontal = m.HorizontalVelocity;
             if (horizontal.magnitude < P.wallRunMinSpeed) return false;
             if (!HighEnoughAboveGround()) return false;
@@ -34,8 +39,8 @@ namespace Showrunner.Player
                 if (Vector3.Angle(along, horizontal) > P.wallRunMaxEntryAngle) continue;
                 if (Vector3.Angle(along, look) > P.wallRunMaxEntryAngle + 15f) continue;
 
-                bool sameWall = Vector3.Angle(hit.normal, m.LastWallNormal) < 20f;
-                if (sameWall && m.SimTime - m.LastWallTime < P.sameWallCooldown) continue;
+                bool sameWall = Vector3.Angle(hit.normal, lastWallNormal) < SameWallAngle;
+                if (sameWall && m.SimTime - lastWallTime < P.sameWallCooldown) continue;
 
                 pendingNormal = MovementUtility.Flat(hit.normal).normalized;
                 pendingAlong = along;
@@ -49,11 +54,10 @@ namespace Showrunner.Player
         {
             runTime = 0f;
             jumped = false;
-            m.AirTime = 0f;
-            m.WallClimbUsed = false;
+            coyoteUntil = float.NegativeInfinity;
             m.WallNormal = pendingNormal;
             m.WallRunDirection = pendingAlong;
-            m.wallSide = pendingSide;
+            m.WallSide = pendingSide;
             speed = Mathf.Max(m.HorizontalSpeed, P.wallRunMinSpeed);
             m.velocity.y = Mathf.Max(m.velocity.y, P.WallRunRiseVelocity);
             m.ClearJumpBuffer();
@@ -61,9 +65,16 @@ namespace Showrunner.Player
 
         public override void Exit(MovementStateId to)
         {
-            m.LastWallNormal = m.WallNormal;
-            m.LastWallTime = m.SimTime;
-            m.WallCoyoteTimer = jumped || to != MovementStateId.Air ? 0f : P.coyoteTime;
+            lastWallNormal = m.WallNormal;
+            lastWallTime = m.SimTime;
+            m.WallSide = 0;
+            bool fellOff = !jumped && to == MovementStateId.Air;
+            coyoteUntil = fellOff ? m.SimTime + P.coyoteTime : float.NegativeInfinity;
+        }
+
+        public override void Reset()
+        {
+            lastWallTime = coyoteUntil = float.NegativeInfinity;
         }
 
         public override void Tick(float dt)
@@ -99,10 +110,12 @@ namespace Showrunner.Player
             m.velocity = h + Vector3.up * vertical - normal * StickSpeed;
         }
 
-        internal void CoyoteJump()
+        internal bool TryCoyoteJump()
         {
-            m.WallCoyoteTimer = 0f;
-            WallJump(m.WallRunDirection, m.LastWallNormal);
+            if (m.SimTime > coyoteUntil) return false;
+            coyoteUntil = float.NegativeInfinity;
+            WallJump(m.WallRunDirection, lastWallNormal);
+            return true;
         }
 
         void WallJump(Vector3 along, Vector3 normal)

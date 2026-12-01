@@ -28,7 +28,6 @@ namespace Showrunner.Player
         [SerializeField] float gripTilt = 35f;
         [SerializeField] Vector2 mantleRelease = new Vector2(0.6f, 0.95f);
         [Range(0f, 1f)] [SerializeField] float vaultRelease = 0.6f;
-        [SerializeField] float climbReachRate = 4f;
         [SerializeField] float relaxedCurl = 22f;
         [SerializeField] float gripCurl = 65f;
 
@@ -86,7 +85,6 @@ namespace Showrunner.Player
         bool hasRemoteState;
         bool backwards;
         int mode = -1;
-        float climbPhase;
 
         void Awake()
         {
@@ -190,7 +188,6 @@ namespace Showrunner.Player
                 state = BodyState.Capture(movement, look != null ? look.Pitch : 0f);
             }
 
-            if (state.State == MovementStateId.WallClimb) climbPhase += Mathf.PI * climbReachRate * dt;
             Orient(dt);
             Drive(dt);
         }
@@ -227,8 +224,6 @@ namespace Showrunner.Player
 
                 case MovementStateId.Mantle:
                 case MovementStateId.Vault:
-                case MovementStateId.LedgeHang:
-                case MovementStateId.WallClimb:
                     if (state.AnchorNormal.sqrMagnitude > 0.01f) target = Quaternion.LookRotation(-state.AnchorNormal);
                     break;
 
@@ -238,7 +233,6 @@ namespace Showrunner.Player
                     break;
 
                 case MovementStateId.Ground:
-                case MovementStateId.Stumble:
                     if (speed > 0.5f)
                     {
                         backwards = local.z < -0.1f;
@@ -283,7 +277,7 @@ namespace Showrunner.Player
             if (anim == null || hands == null) return;
             for (int s = 0; s < hands.Length; s++)
             {
-                float grip = state.State == MovementStateId.WallClimb ? 0f : HandWeight(s == 0 ? -1f : 1f);
+                float grip = HandWeight(s == 0 ? -1f : 1f);
                 PoseHand(hands[s], Mathf.Lerp(relaxedCurl, gripCurl, grip), grip, -state.AnchorNormal, gripTilt);
             }
         }
@@ -315,9 +309,6 @@ namespace Showrunner.Player
             float p = state.Progress;
             switch (state.State)
             {
-                case MovementStateId.LedgeHang:
-                case MovementStateId.WallClimb:
-                    return 1f;
                 case MovementStateId.Mantle:
                     return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(mantleRelease.x, mantleRelease.y, p));
                 case MovementStateId.Vault:
@@ -336,35 +327,15 @@ namespace Showrunner.Player
 
             Vector3 into = -state.AnchorNormal;
             Vector3 along = Vector3.Cross(Vector3.up, into).normalized;
-            Vector3 target;
-            if (state.State == MovementStateId.WallClimb)
-            {
-                Vector3 chest = head != null ? head.position + Vector3.down * 0.35f : body.position + Vector3.up * 1.3f;
-                float reach = 0.55f + 0.2f * Mathf.Sin(climbPhase + (side > 0f ? 0f : Mathf.PI));
-                target = chest + into * WallDistance(chest, into) + along * (side * 0.25f) + Vector3.up * reach;
-            }
-            else if (state.State == MovementStateId.Vault)
-            {
-                target = state.Anchor + into * 0.1f + Vector3.up * 0.02f;
-            }
-            else
-            {
-                target = state.Anchor + along * (side * handSpread) - into * wristOut - Vector3.up * wristDrop;
-            }
+            Vector3 target = state.State == MovementStateId.Vault
+                ? state.Anchor + into * 0.1f + Vector3.up * 0.02f
+                : state.Anchor + along * (side * handSpread) - into * wristOut - Vector3.up * wristDrop;
             a.SetIKPosition(goal, target);
-        }
-
-        float WallDistance(Vector3 from, Vector3 into)
-        {
-            if (Physics.Raycast(from, into, out RaycastHit hit, 1.5f, movement.CollisionLayers, QueryTriggerInteraction.Ignore) &&
-                !hit.collider.transform.IsChildOf(transform))
-                return hit.distance - 0.05f;
-            return characterController.radius;
         }
 
         void ApplyFeet(Animator a)
         {
-            bool planted = state.State == MovementStateId.Ground || state.State == MovementStateId.Stumble;
+            bool planted = state.State == MovementStateId.Ground;
             float speed = MovementUtility.Flat(state.Velocity).magnitude;
             float weight = footPlacement && planted ? 1f - Mathf.Clamp01(speed / footPlacementMaxSpeed) : 0f;
             float floor = body.position.y;

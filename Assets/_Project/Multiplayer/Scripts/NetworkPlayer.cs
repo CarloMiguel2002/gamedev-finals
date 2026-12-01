@@ -30,13 +30,11 @@ namespace Showrunner.Multiplayer
 
             CollectOwnerOnlyBehaviour<PlayerMovement>();
             CollectOwnerOnlyBehaviour<PlayerLook>();
-            CollectOwnerOnlyBehaviour<PlayerGrab>();
             CollectOwnerOnlyBehaviour<PlayerCamera>();
             CollectOwnerOnlyBehaviour<PlayerSpeedFov>();
             CollectOwnerOnlyBehaviour<PlayerArms>();
             CollectOwnerOnlyBehaviour<PlayerInputState>();
             CollectOwnerOnlyBehaviour<PlayerInput>();
-            CollectOwnerOnlyBehaviour<PlayerRigidbodyPush>();
         }
 
         void CollectOwnerOnlyBehaviour<T>() where T : Behaviour

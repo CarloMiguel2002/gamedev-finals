@@ -4,9 +4,11 @@ using UnityEngine;
 
 namespace Showrunner.Player
 {
-    public enum MovementStateId : byte { Ground, Air, Slide, WallRun, Mantle, Vault, WallClimb, LedgeHang, Roll, Stumble }
+    public enum MovementStateId : byte { Ground, Air, Slide, WallRun, Mantle, Vault, Roll }
 
-    public enum JumpKind : byte { Ground, Coyote, Slide, Wall, Ledge }
+    public enum JumpKind : byte { Ground, Coyote, Slide, Wall }
+
+    public enum LandingKind : byte { Normal, Hard, Roll }
 
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerInputState))]
@@ -27,7 +29,6 @@ namespace Showrunner.Player
 
         public MovementProfile Profile => profile;
         public MovementStateId State => current.Id;
-        public MovementStateId PreviousState { get; private set; }
         public float TimeInState { get; private set; }
 
         public Vector3 Velocity => velocity;
@@ -38,17 +39,14 @@ namespace Showrunner.Player
         public Vector3 GroundNormal { get; private set; } = Vector3.up;
         public bool IsCrouched { get; private set; }
         public bool IsSprinting => State == MovementStateId.Ground && SprintHeld && MoveInput.y > 0.1f;
-        public float AirTime { get; internal set; }
-
         public Vector3 WallNormal { get; internal set; }
         public Vector3 WallRunDirection { get; internal set; }
-        public int WallSide => State == MovementStateId.WallRun ? wallSide : 0;
+        public int WallSide { get; internal set; }
 
         public Vector3 LedgePoint { get; internal set; }
         public Vector3 LedgeNormal { get; internal set; }
         public float TraversalProgress { get; internal set; }
-        public bool IsTraversing => State == MovementStateId.Mantle || State == MovementStateId.Vault ||
-                                    State == MovementStateId.LedgeHang;
+        public bool IsTraversing => State == MovementStateId.Mantle || State == MovementStateId.Vault;
 
         public Transform ViewRoot => viewRoot;
         public Transform CameraRoot => cameraRoot;
@@ -58,7 +56,7 @@ namespace Showrunner.Player
 
         public event Action<MovementStateId, MovementStateId> StateChanged;
         public event Action<JumpKind> Jumped;
-        public event Action<float> Landed;
+        public event Action<float, LandingKind> Landed;
         public event Action Teleported;
 
         internal Vector3 velocity;
@@ -73,13 +71,6 @@ namespace Showrunner.Player
         internal bool JumpBuffered => jumpBufferTimer > 0f;
         internal float CoyoteTimer;
         internal float SimTime { get; private set; }
-        internal float LastSlideEndTime = -999f;
-        internal Vector3 LastWallNormal;
-        internal float LastWallTime = -999f;
-        internal int wallSide;
-        internal float WallCoyoteTimer;
-        internal bool WallClimbUsed;
-        internal float LedgeReleaseTime = -999f;
         internal float LastCrouchPressTime = -999f;
 
         internal float WishSpeed
@@ -128,7 +119,7 @@ namespace Showrunner.Player
             states = new MovementState[]
             {
                 new GroundState(this), new AirState(this), new SlideState(this), new WallRunState(this), new MantleState(this),
-                new VaultState(this), new WallClimbState(this), new LedgeHangState(this), new RollState(this), new StumbleState(this),
+                new VaultState(this), new RollState(this),
             };
             current = states[(int)MovementStateId.Air];
             current.Enter(MovementStateId.Air);
@@ -172,11 +163,9 @@ namespace Showrunner.Player
             jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - dt);
             groundIgnoreTimer = Mathf.Max(0f, groundIgnoreTimer - dt);
             CoyoteTimer = Mathf.Max(0f, CoyoteTimer - dt);
-            WallCoyoteTimer = Mathf.Max(0f, WallCoyoteTimer - dt);
 
             ReadInput();
             ProbeGround();
-            if (IsGrounded) WallClimbUsed = false;
             UpdateStance(dt);
 
             bool groundedBefore = IsGrounded;
@@ -345,8 +334,6 @@ namespace Showrunner.Player
             return Mathf.Abs(hit.normal.y) <= 0.26f;
         }
 
-        internal void ReleaseLedge() => LedgeReleaseTime = SimTime;
-
         internal MovementState GetState(MovementStateId id) => states[(int)id];
 
         internal bool TryEnter(MovementStateId id)
@@ -362,19 +349,18 @@ namespace Showrunner.Player
             if (next == current) return;
             MovementStateId from = current.Id;
             current.Exit(id);
-            PreviousState = from;
             current = next;
             TimeInState = 0f;
             next.Enter(from);
             StateChanged?.Invoke(from, id);
         }
 
-        internal void RaiseLanded(float impactSpeed) => Landed?.Invoke(impactSpeed);
+        internal void RaiseLanded(float impactSpeed, LandingKind kind) => Landed?.Invoke(impactSpeed, kind);
 
         void UpdateStance(float dt)
         {
             bool want = CrouchHeld || State == MovementStateId.Slide || State == MovementStateId.Roll;
-            if (State == MovementStateId.WallRun || State == MovementStateId.WallClimb || IsTraversing) want = false;
+            if (State == MovementStateId.WallRun || IsTraversing) want = false;
             float crouchHeight = Mathf.Clamp(profile.crouchHeight, Controller.radius * 2f + 0.01f, standingHeight);
             bool low = Controller.height < standingHeight - 0.001f;
             if (!want && low && !CanStandUp()) want = true;
@@ -414,13 +400,14 @@ namespace Showrunner.Player
             Controller.enabled = wasEnabled;
             Physics.SyncTransforms();
 
+            SetState(MovementStateId.Air);
             velocity = Vector3.zero;
             IsGrounded = lastMoveHitBelow = false;
-            jumpBufferTimer = CoyoteTimer = WallCoyoteTimer = 0f;
+            jumpBufferTimer = CoyoteTimer = 0f;
+            foreach (MovementState state in states) state.Reset();
             accumulator = 0f;
             prevTickPosition = lastTickPosition = position;
             if (viewRoot != null) viewRoot.localPosition = Vector3.zero;
-            SetState(MovementStateId.Air);
             Teleported?.Invoke();
         }
     }

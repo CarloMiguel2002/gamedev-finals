@@ -6,8 +6,6 @@ namespace Showrunner.Player
 
         public override MovementStateId Id => MovementStateId.Ground;
 
-        public override void Enter(MovementStateId from) => m.AirTime = 0f;
-
         public override void Tick(float dt)
         {
             if (!m.IsGrounded)

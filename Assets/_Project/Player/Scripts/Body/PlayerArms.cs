@@ -134,10 +134,6 @@ namespace Showrunner.Player
 
             switch (state)
             {
-                case MovementStateId.LedgeHang:
-                    target = Local(OnLedge(side, 0.3f, along));
-                    return true;
-
                 case MovementStateId.Mantle when movement.TraversalProgress < mantleRelease:
                     target = Local(OnLedge(side, 0.25f, along));
                     return true;
@@ -149,10 +145,6 @@ namespace Showrunner.Player
                 case MovementStateId.Vault:
                     target = new Vector3(side * 0.32f, -0.32f, 0.32f);
                     return false;
-
-                case MovementStateId.WallClimb:
-                    target = Local(OnWall(side * 0.22f, 0.3f + 0.15f * Mathf.Sin((view != null ? view.ClimbPhase : 0f) + (side > 0f ? 0f : Mathf.PI))));
-                    return true;
 
                 case MovementStateId.WallRun when Mathf.Approximately(side, movement.WallSide):
                     target = Local(WallRunTouch());
@@ -179,10 +171,6 @@ namespace Showrunner.Player
                     target = new Vector3(side * 0.12f, -0.45f, 0.25f);
                     return false;
 
-                case MovementStateId.Stumble:
-                    target = new Vector3(side * 0.24f, -0.5f, 0.48f);
-                    return false;
-
                 default:
                     target = new Vector3(side * Rest.x, Rest.y, Rest.z);
                     return false;
@@ -191,15 +179,6 @@ namespace Showrunner.Player
 
         Vector3 OnLedge(float side, float spread, Vector3 along) =>
             movement.LedgePoint + along * (side * spread) - movement.LedgeNormal * 0.06f + Vector3.up * 0.03f;
-
-        Vector3 OnWall(float sideOffset, float height)
-        {
-            Vector3 eye = cameraRoot.position;
-            Vector3 into = -movement.WallNormal;
-            Vector3 right = Vector3.Cross(Vector3.up, into).normalized;
-            float distance = WallDistance(eye, into);
-            return eye + into * distance + right * sideOffset + Vector3.up * height;
-        }
 
         Vector3 WallRunTouch()
         {

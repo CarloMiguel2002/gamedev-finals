@@ -29,8 +29,6 @@ namespace Showrunner.Player.Editor
                 Ensure<PlayerCamera>(root);
                 Ensure<PlayerSpeedFov>(root);
                 var arms = Ensure<PlayerArms>(root);
-                Ensure<PlayerGrab>(root);
-                Ensure<PlayerRigidbodyPush>(root);
 
                 var armsSo = new SerializedObject(arms);
                 armsSo.FindProperty("material").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(ArmMaterialPath);

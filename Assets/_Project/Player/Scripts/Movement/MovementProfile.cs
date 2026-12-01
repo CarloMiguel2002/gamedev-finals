@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Showrunner.Player
 {
@@ -52,12 +53,6 @@ namespace Showrunner.Player
         [Min(0f)] public float wallJumpBoost = 1.5f;
         [Min(0f)] public float sameWallCooldown = 0.6f;
 
-        [Min(0f)] public float wallClimbHeight = 1.5f;
-        [Min(0.05f)] public float wallClimbTime = 0.45f;
-        [Range(0f, 90f)] public float wallClimbMaxAngle = 30f;
-        [Min(0f)] public float wallClimbReach = 0.4f;
-        [Min(0f)] public float wallClimbMaxFallSpeed = 4f;
-
         [Min(0f)] public float vaultMinHeight = 0.4f;
         [Min(0.1f)] public float vaultMaxHeight = 1.2f;
         [Min(0.05f)] public float vaultMaxDepth = 1.2f;
@@ -67,26 +62,18 @@ namespace Showrunner.Player
         [Min(0.01f)] public float vaultRiseTime = 0.12f;
 
         [Min(0f)] public float mantleMinHeight = 0.5f;
-        [Min(0.1f)] public float mantleMaxHeight = 1.5f;
+        [Min(0.1f)] public float mantleMaxHeight = 2.5f;
         [Min(0f)] public float mantleReach = 0.5f;
         [Min(0.1f)] public float mantleClimbSpeed = 6f;
         [Min(0.1f)] public float mantleForwardSpeed = 5f;
         [Min(0f)] public float mantleExitSpeed = 4f;
 
-        [Min(0.1f)] public float ledgeHangMaxHeight = 2.5f;
-        [Min(0.5f)] public float ledgeHangDepth = 1.6f;
-        [Min(0f)] public float ledgeCatchMaxRise = 1f;
-        [Min(0f)] public float ledgeAutoClimbDelay = 0.15f;
-        [Min(0.01f)] public float ledgeSnapTime = 0.1f;
-        [Min(0f)] public float shimmySpeed = 2f;
-        [Min(0f)] public float ledgeRegrabCooldown = 0.4f;
-
         [Min(0.5f)] public float hardLandingHeight = 4f;
+        [FormerlySerializedAs("stumbleSpeedKeep")]
+        [Range(0f, 1f)] public float hardLandingSpeedKeep = 0.25f;
         [Min(0f)] public float rollWindow = 0.3f;
         [Min(0.05f)] public float rollDuration = 0.5f;
         [Min(0f)] public float rollMinSpeed = 6f;
-        [Min(0f)] public float stumbleDuration = 0.4f;
-        [Range(0f, 1f)] public float stumbleSpeedKeep = 0.25f;
 
         public float GroundAcceleration => sprintSpeed / accelerationTime;
         public float Braking => sprintSpeed / stopTime;
@@ -103,16 +90,12 @@ namespace Showrunner.Player
         public float WallRunGravity => 2f * wallRunRise / (wallRunRiseTime * wallRunRiseTime);
         public float WallJumpVelocity => Mathf.Sqrt(2f * RiseGravity * wallJumpHeight);
 
-        public float WallClimbVelocity => 2f * wallClimbHeight / wallClimbTime;
-        public float WallClimbGravity => 2f * wallClimbHeight / (wallClimbTime * wallClimbTime);
-
         public float HardLandingSpeed => Mathf.Sqrt(2f * FallGravity * hardLandingHeight);
 
         public float JumpAirTime => jumpRiseTime + jumpFallTime;
         public float SprintJumpDistance => sprintSpeed * JumpAirTime;
         public float SlideJumpDistance => Mathf.Min(SlideEntrySpeed, softSpeedCap) * JumpAirTime;
-        public float HighestLedgeFromJump => jumpHeight + ledgeHangMaxHeight;
-        public float HighestLedgeWithWallClimb => jumpHeight + wallClimbHeight + ledgeHangMaxHeight;
+        public float HighestLedgeFromJump => jumpHeight + mantleMaxHeight;
         public float WallRunDistance => Mathf.Max(wallRunMinSpeed, sprintSpeed) * wallRunDuration;
 
         void OnValidate()
@@ -123,7 +106,6 @@ namespace Showrunner.Player
             slideEndSpeed = Mathf.Min(slideEndSpeed, slideMinSpeed);
             mantleMinHeight = Mathf.Min(mantleMinHeight, mantleMaxHeight);
             vaultMinHeight = Mathf.Min(vaultMinHeight, vaultMaxHeight);
-            ledgeHangMaxHeight = Mathf.Max(ledgeHangMaxHeight, mantleMaxHeight);
         }
     }
 }

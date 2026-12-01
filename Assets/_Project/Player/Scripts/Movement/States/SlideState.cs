@@ -5,6 +5,7 @@ namespace Showrunner.Player
     internal sealed class SlideState : MovementState
     {
         float airTime;
+        float lastEndTime = float.NegativeInfinity;
 
         public SlideState(PlayerMovement movement) : base(movement) { }
 
@@ -13,17 +14,18 @@ namespace Showrunner.Player
         public override void Enter(MovementStateId from)
         {
             airTime = 0f;
-            m.AirTime = 0f;
 
             Vector3 h = m.HorizontalVelocity;
             float speed = h.magnitude;
-            Vector3 dir = speed > 0.1f ? h / speed : MovementUtility.Flat(m.transform.forward).normalized;
-            bool boostReady = m.SimTime - m.LastSlideEndTime >= P.slideBoostCooldown;
+            Vector3 dir = speed > 0.1f ? h / speed : m.Forward;
+            bool boostReady = m.SimTime - lastEndTime >= P.slideBoostCooldown;
             if (boostReady && speed < P.SlideEntrySpeed) speed = Mathf.Min(speed + P.slideBoost, P.SlideEntrySpeed);
             m.velocity = dir * speed + Vector3.up * m.velocity.y;
         }
 
-        public override void Exit(MovementStateId to) => m.LastSlideEndTime = m.SimTime;
+        public override void Exit(MovementStateId to) => lastEndTime = m.SimTime;
+
+        public override void Reset() => lastEndTime = float.NegativeInfinity;
 
         public override void Tick(float dt)
         {

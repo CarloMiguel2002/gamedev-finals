@@ -14,5 +14,6 @@ namespace Showrunner.Player
         public virtual void Enter(MovementStateId from) { }
         public virtual void Exit(MovementStateId to) { }
         public abstract void Tick(float dt);
+        public virtual void Reset() { }
     }
 }

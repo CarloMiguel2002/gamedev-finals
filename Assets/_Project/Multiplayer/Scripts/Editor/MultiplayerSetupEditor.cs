@@ -130,7 +130,6 @@ namespace Showrunner.Multiplayer.Editor
                 AddIfMissing<PlayerCamera>(instance);
                 AddIfMissing<PlayerArms>(instance);
                 AddIfMissing<PlayerSpeedFov>(instance);
-                AddIfMissing<PlayerGrab>(instance);
                 ConfigureBodyAnimator(AddIfMissing<PlayerBodyAnimator>(instance));
 
                 AddIfMissing<NetworkObject>(instance);

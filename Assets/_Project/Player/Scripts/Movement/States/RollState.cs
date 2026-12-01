@@ -21,7 +21,6 @@ namespace Showrunner.Player
             m.velocity = direction * speed;
             m.StickToGround();
             m.ClearJumpBuffer();
-            m.AirTime = 0f;
         }
 
         public override void Exit(MovementStateId to)

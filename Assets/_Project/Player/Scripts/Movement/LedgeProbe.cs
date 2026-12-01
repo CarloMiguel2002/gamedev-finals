@@ -25,7 +25,7 @@ namespace Showrunner.Player
             CharacterController cc = m.Controller;
             LayerMask layers = m.CollisionLayers;
 
-            if (!FindWall(cc, feet, forward, reach, maxHeight, layers, out RaycastHit wall)) return false;
+            if (!FindWall(cc, feet, forward, reach, minHeight, maxHeight, layers, out RaycastHit wall)) return false;
             Vector3 normal = MovementUtility.Flat(wall.normal).normalized;
 
             Vector3 edge = wall.point - normal * EdgeInset;
@@ -53,16 +53,14 @@ namespace Showrunner.Player
             return true;
         }
 
-        public static Vector3 HangFeet(CharacterController cc, Ledge ledge, float hangDepth) =>
-            ledge.Point + ledge.Normal * (cc.radius + cc.skinWidth + 0.02f) + Vector3.down * hangDepth;
-
-        static bool FindWall(CharacterController cc, Vector3 feet, Vector3 forward, float reach, float maxHeight,
-                             LayerMask layers, out RaycastHit wall)
+        static bool FindWall(CharacterController cc, Vector3 feet, Vector3 forward, float reach, float minHeight,
+                             float maxHeight, LayerMask layers, out RaycastHit wall)
         {
-            float chest = Mathf.Min(1f, cc.height * 0.5f);
+            float probe = cc.radius * 0.5f;
+            float low = Mathf.Max(minHeight - 0.1f, cc.stepOffset + probe + 0.05f);
             float head = Mathf.Min(maxHeight - 0.1f, cc.height - 0.2f);
-            return CastWall(cc, feet + Vector3.up * chest, forward, reach, layers, out wall) ||
-                   (head > chest && CastWall(cc, feet + Vector3.up * head, forward, reach, layers, out wall));
+            return CastWall(cc, feet + Vector3.up * low, forward, reach, layers, out wall) ||
+                   (head > low && CastWall(cc, feet + Vector3.up * head, forward, reach, layers, out wall));
         }
 
         static bool CastWall(CharacterController cc, Vector3 origin, Vector3 forward, float reach, LayerMask layers,

@@ -136,13 +136,9 @@ namespace Showrunner.Player.Editor
 
             AnimatorState wallRun = AddState(sm, "WallRun", Clip("Sprint_Loop"), 6);
             wallRun.speed = 1.3f;
-            AnimatorState wallClimb = AddState(sm, "WallClimb", Clip("Sprint_Loop"), 7);
-            wallClimb.speed = 1.5f;
-            AnimatorState mantle = Timed(AddState(sm, "Mantle", Clip("ClimbUp_1m_RM"), 8));
-            AnimatorState vault = AddState(sm, "Vault", Clip("Jump_Loop"), 9);
-            AnimatorState hang = AddState(sm, "LedgeHang", Clip("Jump_Loop"), 10);
-            AnimatorState roll = Timed(AddState(sm, "Roll", Clip("Roll"), 11));
-            AnimatorState stumble = Timed(AddState(sm, "Stumble", Clip("Jump_Land"), 12));
+            AnimatorState mantle = Timed(AddState(sm, "Mantle", Clip("ClimbUp_1m_RM"), 7));
+            AnimatorState vault = AddState(sm, "Vault", Clip("Jump_Loop"), 8);
+            AnimatorState roll = Timed(AddState(sm, "Roll", Clip("Roll"), 9));
 
             sm.defaultState = ground;
 
@@ -152,12 +148,9 @@ namespace Showrunner.Player.Editor
             FromAny(sm, jump, MovementStateId.Air, 0.08f, "VerticalSpeed", AnimatorConditionMode.Greater, 1f);
             FromAny(sm, fall, MovementStateId.Air, 0.2f, "VerticalSpeed", AnimatorConditionMode.Less, 1f);
             FromAny(sm, wallRun, MovementStateId.WallRun, 0.12f);
-            FromAny(sm, wallClimb, MovementStateId.WallClimb, 0.1f);
             FromAny(sm, mantle, MovementStateId.Mantle, 0.1f);
             FromAny(sm, vault, MovementStateId.Vault, 0.06f);
-            FromAny(sm, hang, MovementStateId.LedgeHang, 0.08f);
             FromAny(sm, roll, MovementStateId.Roll, 0.05f);
-            FromAny(sm, stumble, MovementStateId.Stumble, 0.05f);
 
             EditorUtility.SetDirty(ac);
             return ac;

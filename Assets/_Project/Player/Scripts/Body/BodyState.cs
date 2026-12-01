@@ -29,20 +29,15 @@ namespace Showrunner.Player
             {
                 case MovementStateId.Mantle:
                 case MovementStateId.Vault:
-                case MovementStateId.LedgeHang:
                     state.Progress = movement.TraversalProgress;
                     state.Anchor = movement.LedgePoint;
                     state.AnchorNormal = movement.LedgeNormal;
                     break;
                 case MovementStateId.WallRun:
-                case MovementStateId.WallClimb:
                     state.AnchorNormal = movement.WallNormal;
                     break;
                 case MovementStateId.Roll:
                     state.Progress = Mathf.Clamp01(movement.TimeInState / p.rollDuration);
-                    break;
-                case MovementStateId.Stumble:
-                    state.Progress = Mathf.Clamp01(movement.TimeInState / Mathf.Max(0.01f, p.stumbleDuration));
                     break;
             }
             return state;

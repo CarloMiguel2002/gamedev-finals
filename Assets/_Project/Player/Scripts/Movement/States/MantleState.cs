@@ -25,7 +25,7 @@ namespace Showrunner.Player
                    Prepare(ledge, feet);
         }
 
-        internal bool Prepare(Ledge ledge, Vector3 fromFeet)
+        bool Prepare(Ledge ledge, Vector3 fromFeet)
         {
             if (!ledge.CanStand) return false;
             Vector3 raised = new Vector3(fromFeet.x, ledge.StandFeet.y, fromFeet.z);
@@ -50,11 +50,7 @@ namespace Showrunner.Player
             duration = Mathf.Max(MinDuration, rise / P.mantleClimbSpeed + across / P.mantleForwardSpeed);
         }
 
-        public override void Exit(MovementStateId to)
-        {
-            m.TraversalProgress = 0f;
-            m.AirTime = 0f;
-        }
+        public override void Exit(MovementStateId to) => m.TraversalProgress = 0f;
 
         public override void Tick(float dt)
         {

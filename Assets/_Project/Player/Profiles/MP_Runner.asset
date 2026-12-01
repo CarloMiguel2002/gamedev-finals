@@ -53,7 +53,7 @@ MonoBehaviour:
   wallJumpBoost: 1.5
   sameWallCooldown: 0.6
   mantleMinHeight: 0.5
-  mantleMaxHeight: 1.5
+  mantleMaxHeight: 2.5
   mantleReach: 0.5
   mantleClimbSpeed: 6
   mantleForwardSpeed: 5

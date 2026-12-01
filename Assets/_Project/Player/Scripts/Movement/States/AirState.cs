@@ -8,15 +8,12 @@ namespace Showrunner.Player
 
         public override void Enter(MovementStateId from)
         {
-            m.AirTime = 0f;
             bool keepsCoyote = from == MovementStateId.Ground || from == MovementStateId.Vault || from == MovementStateId.Roll;
             if (!keepsCoyote) m.CoyoteTimer = 0f;
         }
 
         public override void Tick(float dt)
         {
-            m.AirTime += dt;
-
             if (m.IsGrounded && m.velocity.y <= 0f)
             {
                 Land();
@@ -26,13 +23,11 @@ namespace Showrunner.Player
             if (m.JumpBuffered)
             {
                 if (m.CoyoteTimer > 0f) m.Jump(P.JumpVelocity, JumpKind.Coyote);
-                else if (m.WallCoyoteTimer > 0f) ((WallRunState)m.GetState(MovementStateId.WallRun)).CoyoteJump();
+                else ((WallRunState)m.GetState(MovementStateId.WallRun)).TryCoyoteJump();
             }
 
             if (m.TryEnter(MovementStateId.Vault)) return;
             if (m.TryEnter(MovementStateId.Mantle)) return;
-            if (m.TryEnter(MovementStateId.LedgeHang)) return;
-            if (m.TryEnter(MovementStateId.WallClimb)) return;
             if (m.TryEnter(MovementStateId.WallRun)) return;
 
             m.ApplyGravity(dt);
@@ -43,17 +38,24 @@ namespace Showrunner.Player
         void Land()
         {
             float impact = -m.velocity.y;
-            m.RaiseLanded(impact);
+            bool hard = impact >= P.HardLandingSpeed;
 
-            if (impact >= P.HardLandingSpeed)
+            if (hard && m.SimTime - m.LastCrouchPressTime <= P.rollWindow)
             {
-                bool rolled = m.SimTime - m.LastCrouchPressTime <= P.rollWindow;
-                m.SetState(rolled ? MovementStateId.Roll : MovementStateId.Stumble);
+                m.SetState(MovementStateId.Roll);
+                m.RaiseLanded(impact, LandingKind.Roll);
                 return;
             }
 
-            bool slide = m.CrouchHeld && m.HorizontalSpeed >= P.slideMinSpeed;
+            if (hard)
+            {
+                m.velocity.x *= P.hardLandingSpeedKeep;
+                m.velocity.z *= P.hardLandingSpeedKeep;
+            }
+
+            bool slide = !hard && m.CrouchHeld && m.HorizontalSpeed >= P.slideMinSpeed;
             m.SetState(slide ? MovementStateId.Slide : MovementStateId.Ground);
+            m.RaiseLanded(impact, hard ? LandingKind.Hard : LandingKind.Normal);
         }
     }
 }
