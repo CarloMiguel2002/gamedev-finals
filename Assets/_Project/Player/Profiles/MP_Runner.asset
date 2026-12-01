@@ -12,49 +12,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ff657353a464418bc8a5d21b3f3b2dc, type: 3}
   m_Name: MP_Runner
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.MovementProfile
-  walkSpeed: 7
-  sprintSpeed: 11
-  crouchSpeed: 3
-  accelerationTime: 0.12
-  stopTime: 0.15
-  jumpHeight: 1.2
-  jumpRiseTime: 0.38
-  jumpFallTime: 0.28
-  terminalFallSpeed: 40
+  runSpeed: 12
+  crouchSpeed: 4
+  groundAccelerate: 10
+  friction: 4
+  stopSpeed: 2.5
+  gravity: 32
+  jumpHeight: 1.4
+  airJumps: 1
+  airJumpMaxTurn: 45
   coyoteTime: 0.12
   jumpBufferTime: 0.12
-  airControl: 0.35
-  airDrag: 1
-  groundMomentumDecay: 25
-  softSpeedCap: 14
-  overCapDecay: 6
-  hardSpeedCap: 20
+  terminalFallSpeed: 50
+  airAccelerate: 10
+  airStrafeSpeed: 0.8
+  airControlSpeed: 4
+  maxSpeed: 30
   crouchHeight: 1.1
   crouchTransitionTime: 0.12
-  slideMinSpeed: 8
-  slideBoost: 2.5
+  slideBoost: 3
   slideBoostCooldown: 1
-  slideDistance: 7
-  slideEndSpeed: 3
-  slideTurnRate: 60
-  slideSlopeGravity: 0.6
+  slideFriction: 0.5
   slideAirGrace: 0.2
-  wallRunMinSpeed: 8
-  wallRunDuration: 1.5
-  wallRunRise: 0.5
-  wallRunRiseTime: 0.3
-  wallRunMaxSinkSpeed: 3
-  wallRunMinHeight: 1
-  wallRunMinAirTime: 0.12
-  wallRunMaxEntryAngle: 40
+  wallRunSpeed: 13
+  wallRunAccelerate: 6
+  wallRunEntryLift: 2
+  wallRunMaxEntryAngle: 45
   wallRunReach: 0.4
   wallJumpHeight: 1.1
   wallJumpPush: 6
   wallJumpBoost: 1.5
   sameWallCooldown: 0.6
+  vaultMinHeight: 0.4
+  vaultMaxHeight: 1.2
+  vaultMaxDepth: 1.2
+  vaultReach: 0.6
+  vaultClearance: 0.15
+  vaultMinSpeed: 5
+  vaultRiseTime: 0.12
   mantleMinHeight: 0.5
   mantleMaxHeight: 2.5
   mantleReach: 0.5
   mantleClimbSpeed: 6
   mantleForwardSpeed: 5
   mantleExitSpeed: 4
+  rollDropHeight: 8
+  rollWindow: 0.3
+  rollDuration: 0.5
+  rollMinSpeed: 6

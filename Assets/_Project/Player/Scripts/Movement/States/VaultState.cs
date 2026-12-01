@@ -100,9 +100,8 @@ namespace Showrunner.Player
             plan = pending;
             start = m.Feet;
             time = 0f;
-            m.LedgePoint = plan.LedgePoint;
-            m.LedgeNormal = plan.LedgeNormal;
-            m.TraversalProgress = 0f;
+            m.Anchor = plan.LedgePoint;
+            m.AnchorNormal = plan.LedgeNormal;
             m.velocity = Vector3.zero;
             m.ClearJumpBuffer();
 
@@ -113,14 +112,13 @@ namespace Showrunner.Player
 
         public override void Exit(MovementStateId to)
         {
-            m.TraversalProgress = 0f;
-            if (to == MovementStateId.Air) m.CoyoteTimer = P.coyoteTime;
+            if (to == MovementStateId.Air) m.MarkSupported();
         }
 
         public override void Tick(float dt)
         {
             time = Mathf.Min(time + dt, duration);
-            m.TraversalProgress = time / duration;
+            m.Progress = time / duration;
 
             float along = time < riseTime
                 ? riseDistance * (time / riseTime)

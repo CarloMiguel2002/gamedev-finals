@@ -87,8 +87,8 @@ namespace Showrunner.Player.Editor
                     : throw new KeyNotFoundException($"No clip {name}; found: {string.Join(", ", clips.Keys)}");
 
             MovementProfile profile = AssetDatabase.LoadAssetAtPath<MovementProfile>(PlayerPrefabBuilder.RunnerProfilePath);
-            float walk = profile != null ? profile.walkSpeed : 6f;
-            float sprint = profile != null ? profile.sprintSpeed : 9f;
+            float sprint = profile != null ? profile.runSpeed : 12f;
+            float walk = sprint * 0.5f;
 
             Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
             AssetDatabase.DeleteAsset(ControllerPath);

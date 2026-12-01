@@ -19,13 +19,7 @@ namespace Showrunner.Player
             direction = h.magnitude > 1f ? h.normalized : m.Forward;
             speed = Mathf.Max(h.magnitude, P.rollMinSpeed);
             m.velocity = direction * speed;
-            m.StickToGround();
             m.ClearJumpBuffer();
-        }
-
-        public override void Exit(MovementStateId to)
-        {
-            if (to == MovementStateId.Air) m.CoyoteTimer = P.coyoteTime;
         }
 
         public override void Tick(float dt)
@@ -44,11 +38,11 @@ namespace Showrunner.Player
             }
 
             m.velocity = direction * speed;
-            m.ApplySpeedCaps(dt);
-            m.StickToGround();
+            m.LimitSpeed();
+            m.Progress = Mathf.Clamp01(m.TimeInState / P.rollDuration);
 
             if (m.TimeInState < P.rollDuration) return;
-            bool slide = m.CrouchHeld && m.HorizontalSpeed >= P.slideMinSpeed;
+            bool slide = m.CrouchHeld && m.HorizontalSpeed > P.crouchSpeed;
             m.SetState(slide ? MovementStateId.Slide : MovementStateId.Ground);
         }
     }

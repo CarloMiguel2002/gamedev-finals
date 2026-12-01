@@ -24,6 +24,7 @@ namespace Showrunner.Player
         [SerializeField] float followRate = 14f;
         [SerializeField] float gripRate = 30f;
         [SerializeField] float sprintSwing = 0.18f;
+        [SerializeField] float sprintSwingSpeed = 9f;
         [Range(0f, 1f)] [SerializeField] float mantleRelease = 0.75f;
         [Range(0f, 1f)] [SerializeField] float vaultRelease = 0.6f;
 
@@ -41,17 +42,16 @@ namespace Showrunner.Player
         public bool Hidden { get; set; }
 
         PlayerMovement movement;
-        CharacterController controller;
         PlayerCamera view;
         Transform cameraRoot, root;
         Arm left, right;
+        PlayerPose pose;
 
         void Awake()
         {
             movement = GetComponent<PlayerMovement>();
-            controller = GetComponent<CharacterController>();
             view = GetComponent<PlayerCamera>();
-            cameraRoot = movement.CameraRoot;
+            cameraRoot = view != null ? view.CameraRoot : null;
         }
 
         void OnEnable()
@@ -112,6 +112,7 @@ namespace Showrunner.Player
             }
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            pose = movement.Pose;
             Pose(left, dt);
             Pose(right, dt);
         }
@@ -137,17 +138,16 @@ namespace Showrunner.Player
 
         bool Target(float side, out Vector3 target)
         {
-            MovementStateId state = movement.State;
             float swing = Mathf.Sin((view != null ? view.StepPhase : 0f) + (side > 0f ? 0f : Mathf.PI));
-            Vector3 along = Vector3.Cross(Vector3.up, -movement.LedgeNormal).normalized;
+            Vector3 along = Vector3.Cross(Vector3.up, -pose.AnchorNormal).normalized;
 
-            switch (state)
+            switch (pose.State)
             {
-                case MovementStateId.Mantle when movement.TraversalProgress < mantleRelease:
+                case MovementStateId.Mantle when pose.Progress < mantleRelease:
                     target = Local(OnLedge(side, 0.25f, along));
                     return true;
 
-                case MovementStateId.Vault when side > 0f && movement.TraversalProgress < vaultRelease:
+                case MovementStateId.Vault when side > 0f && pose.Progress < vaultRelease:
                     target = Local(OnLedge(0f, 0f, along));
                     return true;
 
@@ -155,7 +155,7 @@ namespace Showrunner.Player
                     target = new Vector3(side * 0.32f, -0.32f, 0.32f);
                     return false;
 
-                case MovementStateId.WallRun when Mathf.Approximately(side, movement.WallSide):
+                case MovementStateId.WallRun when Mathf.Approximately(side, pose.WallSide):
                     target = Local(WallRunTouch());
                     return true;
 
@@ -163,12 +163,12 @@ namespace Showrunner.Player
                     target = new Vector3(side * 0.2f, -0.38f, 0.32f + 0.08f * swing);
                     return false;
 
-                case MovementStateId.Ground when movement.IsSprinting:
+                case MovementStateId.Ground when pose.HorizontalSpeed > sprintSwingSpeed:
                     target = new Vector3(side * 0.2f, -0.32f + 0.12f * Mathf.Max(swing, 0f), 0.3f + sprintSwing * swing);
                     return false;
 
                 case MovementStateId.Air:
-                    float lift = Mathf.Clamp(movement.Velocity.y * 0.012f, -0.08f, 0.08f);
+                    float lift = Mathf.Clamp(pose.Velocity.y * 0.012f, -0.08f, 0.08f);
                     target = new Vector3(side * 0.32f, -0.38f + lift, 0.34f);
                     return false;
 
@@ -187,20 +187,15 @@ namespace Showrunner.Player
         }
 
         Vector3 OnLedge(float side, float spread, Vector3 along) =>
-            movement.LedgePoint + along * (side * spread) - movement.LedgeNormal * 0.06f + Vector3.up * 0.03f;
+            pose.Anchor + along * (side * spread) - pose.AnchorNormal * 0.06f + Vector3.up * 0.03f;
 
         Vector3 WallRunTouch()
         {
             Vector3 eye = cameraRoot.position;
-            Vector3 into = -movement.WallNormal;
-            return eye + into * WallDistance(eye, into) + movement.WallRunDirection * 0.35f + Vector3.down * 0.1f;
-        }
-
-        float WallDistance(Vector3 from, Vector3 into)
-        {
-            return MovementUtility.Raycast(controller, from, into, 1.5f, movement.CollisionLayers, out RaycastHit hit)
-                ? hit.distance - 0.02f
-                : 0.55f;
+            Vector3 into = -pose.AnchorNormal;
+            float distance = Mathf.Max(0.2f, Vector3.Dot(pose.Anchor - eye, into) - 0.02f);
+            Vector3 heading = MovementUtility.Flat(pose.Velocity).normalized;
+            return eye + into * distance + heading * 0.35f + Vector3.down * 0.1f;
         }
 
         Vector3 Local(Vector3 world) => cameraRoot.InverseTransformPoint(world);

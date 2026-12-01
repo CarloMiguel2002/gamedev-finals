@@ -46,6 +46,7 @@ namespace Showrunner.Player
         [SerializeField] float gripCurl = 65f;
 
         [SerializeField] bool footPlacement = true;
+        [SerializeField] LayerMask groundLayers = ~0;
         [SerializeField] float footPlacementMaxSpeed = 1.5f;
         [SerializeField] float footProbe = 0.45f;
 
@@ -85,10 +86,11 @@ namespace Showrunner.Player
         };
 
         public bool IsRemoteProxy { get; private set; }
-        public BodyState Current => state;
+        public PlayerPose Current => state;
 
         PlayerMovement movement;
         PlayerLook look;
+        PlayerCamera view;
         CharacterController characterController;
         PlayerArms arms;
         CinemachineVirtualCameraBase followCamera;
@@ -100,7 +102,7 @@ namespace Showrunner.Player
         float feetHeight, sink;
         bool bodySpawned;
 
-        BodyState state, remoteTarget;
+        PlayerPose state, remoteTarget;
         bool hasRemoteState;
         bool backwards;
         int mode = -1;
@@ -109,6 +111,7 @@ namespace Showrunner.Player
         {
             movement = GetComponent<PlayerMovement>();
             look = GetComponent<PlayerLook>();
+            view = GetComponent<PlayerCamera>();
             characterController = GetComponent<CharacterController>();
             arms = GetComponent<PlayerArms>();
         }
@@ -145,7 +148,7 @@ namespace Showrunner.Player
             SpawnBody();
         }
 
-        public void ApplyRemoteState(in BodyState received)
+        public void ApplyRemoteState(in PlayerPose received)
         {
             remoteTarget = received;
             if (hasRemoteState) return;
@@ -206,7 +209,8 @@ namespace Showrunner.Player
         {
             if (head == null) return;
             float eyes = body.InverseTransformPoint(head.position).y + 0.1f;
-            float wanted = movement.StandingEyeHeight - feetY - eyesBelowCamera;
+            float standingEye = view != null ? view.StandingEyeHeight : characterController.height * 0.9f;
+            float wanted = standingEye - feetY - eyesBelowCamera;
             if (eyes > 0.1f && wanted > 0.1f) body.localScale = Vector3.one * (wanted / eyes);
         }
 
@@ -223,7 +227,8 @@ namespace Showrunner.Player
             }
             else
             {
-                state = BodyState.Capture(movement, look != null ? look.Pitch : 0f);
+                state = movement.Pose;
+                state.LookPitch = look != null ? look.Pitch : 0f;
             }
 
             Orient(dt);
@@ -236,7 +241,7 @@ namespace Showrunner.Player
         void FollowRemote(float dt)
         {
             float k = 1f - Mathf.Exp(-remoteSmoothing * dt);
-            BodyState target = remoteTarget;
+            PlayerPose target = remoteTarget;
             bool sameMove = target.State == state.State;
             target.Velocity = Vector3.Lerp(state.Velocity, target.Velocity, k);
             target.LookPitch = Mathf.Lerp(state.LookPitch, target.LookPitch, k);
@@ -257,7 +262,7 @@ namespace Showrunner.Player
                 case MovementStateId.WallRun:
                     Vector3 along = speed > 0.1f ? flat / speed : MovementUtility.Flat(transform.forward).normalized;
                     Vector3 normal = state.AnchorNormal;
-                    float tilt = WallRunTilt(normal);
+                    float tilt = WallRunTilt(normal, state.Anchor);
                     Vector3 up = Quaternion.AngleAxis(tilt, along) * Vector3.up;
                     if (Vector3.Dot(up, normal) < 0f) up = Quaternion.AngleAxis(-tilt, along) * Vector3.up;
                     target = Quaternion.LookRotation(along, up);
@@ -287,13 +292,10 @@ namespace Showrunner.Player
             body.rotation = Quaternion.Slerp(body.rotation, target, 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, turnSmoothTime)));
         }
 
-        float WallRunTilt(Vector3 normal)
+        float WallRunTilt(Vector3 normal, Vector3 contact)
         {
-            float distance = characterController.radius + 0.05f;
             Vector3 from = transform.position + Vector3.up * characterController.center.y;
-            if (Physics.Raycast(from, -normal, out RaycastHit hit, 2f, movement.CollisionLayers, QueryTriggerInteraction.Ignore) &&
-                !hit.collider.transform.IsChildOf(transform))
-                distance = hit.distance;
+            float distance = Mathf.Max(characterController.radius, Vector3.Dot(contact - from, -normal));
             float neck = head != null ? Mathf.Max(0.5f, head.position.y - body.position.y) : 1.4f;
             return Mathf.Min(maxWallRunTilt, Mathf.Asin(Mathf.Clamp01((distance + wallFootReach) / neck)) * Mathf.Rad2Deg);
         }
@@ -432,7 +434,7 @@ namespace Showrunner.Player
             Vector3 foot = a.GetIKPosition(goal);
             float lift = foot.y - floor;
             Vector3 from = new Vector3(foot.x, floor + footProbe, foot.z);
-            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, footProbe * 2f, movement.CollisionLayers,
+            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, footProbe * 2f, groundLayers,
                                  QueryTriggerInteraction.Ignore) || hit.collider.transform.IsChildOf(transform))
                 return;
 

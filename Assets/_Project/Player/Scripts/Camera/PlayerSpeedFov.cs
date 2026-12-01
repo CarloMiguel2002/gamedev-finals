@@ -12,6 +12,8 @@ namespace Showrunner.Player
         [SerializeField, Range(60f, 120f)] float horizontalFov = 90f;
         [SerializeField, Range(0f, 30f)] float speedKick = 12f;
         [SerializeField, Min(0f)] float smoothTime = 0.25f;
+        [SerializeField, Min(0f)] float startFovSpeed = 8f;
+        [SerializeField, Min(0.1f)] float fullFovSpeed = 20f;
 
         public float HorizontalFov
         {
@@ -30,8 +32,7 @@ namespace Showrunner.Player
         {
             if (!CameraUtility.TryResolve(ref followCamera)) return;
 
-            MovementProfile p = movement.Profile;
-            float t = Mathf.InverseLerp(p.walkSpeed, p.softSpeedCap, movement.HorizontalSpeed);
+            float t = Mathf.InverseLerp(startFovSpeed, fullFovSpeed, movement.Pose.HorizontalSpeed);
             kick = Mathf.SmoothDamp(kick, speedKick * MovementUtility.SmootherStep(t), ref kickVelocity, smoothTime);
 
             float aspect = Camera.main != null ? Camera.main.aspect : 16f / 9f;
