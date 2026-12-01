@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ff657353a464418bc8a5d21b3f3b2dc, type: 3}
   m_Name: MP_Runner
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.MovementProfile
-  walkSpeed: 6
-  sprintSpeed: 9
+  walkSpeed: 7
+  sprintSpeed: 11
   crouchSpeed: 3
   accelerationTime: 0.12
   stopTime: 0.15
@@ -31,7 +31,7 @@ MonoBehaviour:
   hardSpeedCap: 20
   crouchHeight: 1.1
   crouchTransitionTime: 0.12
-  slideMinSpeed: 7
+  slideMinSpeed: 8
   slideBoost: 2.5
   slideBoostCooldown: 1
   slideDistance: 7
@@ -39,7 +39,7 @@ MonoBehaviour:
   slideTurnRate: 60
   slideSlopeGravity: 0.6
   slideAirGrace: 0.2
-  wallRunMinSpeed: 7
+  wallRunMinSpeed: 8
   wallRunDuration: 1.5
   wallRunRise: 0.5
   wallRunRiseTime: 0.3

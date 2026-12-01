@@ -374,10 +374,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3164bb6c99e0fc148ac44f56560bcb96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBodyAnimator
+  preferredModel: {fileID: 376238265836212180, guid: a1c9ca24a78bf5949946daf28afbfd6e, type: 3}
   modelPrefab: {fileID: 919132149155446097, guid: 1d30bd9ac9425bf4086c7ec06feed3e7, type: 3}
   controller: {fileID: 9100000, guid: ac72a620b7c01e54bb6d061af56b7e19, type: 2}
   eyesBelowCamera: 0.02
   hidePlaceholderCapsule: 1
+  showBodyInFirstPerson: 1
+  neckBehindCamera: 0.22
   maxStrafeTurn: 60
   turnSmoothTime: 0.1
   maxWallRunTilt: 50
@@ -488,7 +491,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerSpeedFov
   followCamera: {fileID: 0}
-  horizontalFov: 90
+  horizontalFov: 95
   speedKick: 12
   smoothTime: 0.25
 --- !u!114 &555057806219465046
@@ -503,7 +506,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7002309a292e8e40a670c21c6cc4e84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerArms
-  material: {fileID: 2100000, guid: 6b911390c5825014e8377183a7837d3f, type: 2}
+  material: {fileID: 2100000, guid: e66b185e038740fe95fcdb793fc76296, type: 2}
   followCamera: {fileID: 0}
   nearClip: 0.05
   upperArmLength: 0.34

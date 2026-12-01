@@ -37,6 +37,9 @@ namespace Showrunner.Player
             public bool Placed;
         }
 
+        /// <summary>Hides the arms, e.g. while the body shows its own.</summary>
+        public bool Hidden { get; set; }
+
         PlayerMovement movement;
         CharacterController controller;
         PlayerCamera view;
@@ -101,6 +104,12 @@ namespace Showrunner.Player
         void LateUpdate()
         {
             if (root == null) return;
+            if (root.gameObject.activeSelf == Hidden) root.gameObject.SetActive(!Hidden);
+            if (Hidden)
+            {
+                left.Placed = right.Placed = false;   // start from their new place next time, not their old one
+                return;
+            }
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             Pose(left, dt);
