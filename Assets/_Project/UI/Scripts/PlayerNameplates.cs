@@ -32,6 +32,9 @@ namespace Showrunner.UI
             new Color(0.92f, 0.95f, 1f),   // white
         };
 
+        /// <summary>Metres above the top of the player's head where the arrow tip sits. Lower = closer to the head.</summary>
+        public static float HeightOffset = 0.05f;
+
         public static Color ColorFor(ulong clientId) => Palette[(int)(clientId % (ulong)Palette.Length)];
 
         readonly Dictionary<NetworkPlayer, Plate> plates = new Dictionary<NetworkPlayer, Plate>();
@@ -90,7 +93,7 @@ namespace Showrunner.UI
                 return;
             }
 
-            Vector3 head = player.transform.position + Vector3.up * (HeadHeight(player) + 0.35f);
+            Vector3 head = player.transform.position + Vector3.up * (HeadHeight(player) + HeightOffset);
             Vector3 screen = cam.WorldToScreenPoint(head);
             if (screen.z <= 0.1f)
             {
