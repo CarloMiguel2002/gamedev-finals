@@ -18,7 +18,12 @@ namespace Showrunner.UI
             public CanvasGroup group;
             public Text name, distance;
             public RawImage arrow;
+            public Transform headBone;
+            public float nextHeadSearch;
         }
+
+        /// <summary>Distance from the head bone (base of the skull) to the top of the head, in metres.</summary>
+        const float HeadTop = 0.2f;
 
         static readonly Color[] Palette =
         {
@@ -33,7 +38,7 @@ namespace Showrunner.UI
         };
 
         /// <summary>Metres above the top of the player's head where the arrow tip sits. Lower = closer to the head.</summary>
-        public static float HeightOffset = 0.05f;
+        public static float HeightOffset = 0.03f;
 
         public static Color ColorFor(ulong clientId) => Palette[(int)(clientId % (ulong)Palette.Length)];
 
@@ -93,7 +98,15 @@ namespace Showrunner.UI
                 return;
             }
 
-            Vector3 head = player.transform.position + Vector3.up * (HeadHeight(player) + HeightOffset);
+            // Prefer the animated head bone (follows crouch/slide/roll); fall back to the collider height.
+            if (plate.headBone == null && Time.unscaledTime >= plate.nextHeadSearch)
+            {
+                plate.nextHeadSearch = Time.unscaledTime + 1f;
+                plate.headBone = FindHeadBone(player);
+            }
+            Vector3 head = plate.headBone != null
+                ? plate.headBone.position + Vector3.up * (HeadTop * player.transform.lossyScale.y + HeightOffset)
+                : player.transform.position + Vector3.up * (HeadHeight(player) + HeightOffset);
             Vector3 screen = cam.WorldToScreenPoint(head);
             if (screen.z <= 0.1f)
             {
@@ -113,6 +126,17 @@ namespace Showrunner.UI
             plate.name.color = c;
             plate.arrow.color = c;
             plate.distance.text = Mathf.RoundToInt(dist) + " M";
+        }
+
+        static Transform FindHeadBone(NetworkPlayer player)
+        {
+            foreach (var anim in player.GetComponentsInChildren<Animator>())
+            {
+                if (anim == null || !anim.isActiveAndEnabled || !anim.isHuman) continue;
+                Transform head = anim.GetBoneTransform(HumanBodyBones.Head);
+                if (head != null) return head;
+            }
+            return null;
         }
 
         static float HeadHeight(NetworkPlayer player)
