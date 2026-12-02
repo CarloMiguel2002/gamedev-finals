@@ -121,7 +121,7 @@ namespace Showrunner.UI
             plate.root.localScale = Vector3.one * Mathf.Clamp(14f / Mathf.Max(dist, 0.01f), 0.6f, 1.15f);
             plate.group.alpha = Mathf.Lerp(1f, 0.55f, Mathf.InverseLerp(60f, 220f, dist));
 
-            Color c = ColorFor(player.OwnerClientId);
+            Color c = player.HasCustomColor ? player.CustomColor : ColorFor(player.OwnerClientId);
             plate.name.text = player.DisplayName;
             plate.name.color = c;
             plate.arrow.color = c;

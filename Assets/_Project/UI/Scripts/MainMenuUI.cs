@@ -16,7 +16,7 @@ namespace Showrunner.UI
     [DisallowMultipleComponent]
     public class MainMenuUI : MonoBehaviour
     {
-        enum Panel { None, Multiplayer, Settings, Controls }
+        enum Panel { None, Multiplayer, Customize, Settings, Controls }
 
         [Header("Scenes")]
         [Tooltip("Scene loaded by Play / Host / Join.")]
@@ -68,6 +68,10 @@ namespace Showrunner.UI
         Text mainStatus, mpStatus;
         Slider sensSlider, fovSlider, volSlider;
         Text sensValue, fovValue, volValue;
+
+        CharacterPreview preview;
+        Text colorNameText;
+        readonly List<Image> swatchFrames = new List<Image>();
 
         CanvasGroup loadingGroup;
         RectTransform loadingFill;
@@ -322,6 +326,7 @@ namespace Showrunner.UI
 
             BuildMenuColumn();
             panels[Panel.Multiplayer] = BuildMultiplayerPanel();
+            panels[Panel.Customize] = BuildCustomizePanel();
             panels[Panel.Settings] = BuildSettingsPanel();
             panels[Panel.Controls] = BuildControlsPanel();
             foreach (var g in panels.Values)
@@ -366,6 +371,7 @@ namespace Showrunner.UI
 
             MenuButton(menuColumn, "Play", OnPlay, primary: true, height: 66f);
             MenuButton(menuColumn, "Multiplayer", () => TogglePanel(Panel.Multiplayer));
+            MenuButton(menuColumn, "Customize", () => TogglePanel(Panel.Customize));
             MenuButton(menuColumn, "Settings", () => TogglePanel(Panel.Settings));
             MenuButton(menuColumn, "Controls", () => TogglePanel(Panel.Controls));
             MenuButton(menuColumn, "Quit", OnQuit);
@@ -377,13 +383,19 @@ namespace Showrunner.UI
 
         CanvasGroup BuildMultiplayerPanel()
         {
-            var panel = SidePanel("MultiplayerPanel", "MULTIPLAYER", "Host a match or join a friend by IP.");
+            var panel = SidePanel("MultiplayerPanel", "MULTIPLAYER", "Host a race, pick a game on your network, or join by IP.");
 
             Label(panel, "YOUR NAME");
             nameField = UIFactory.MakeInputField(panel, GameSettings.PlayerName, "PLAYER",
                 InputField.ContentType.Standard);
             nameField.characterLimit = Showrunner.Multiplayer.NetworkPlayer.MaxNameLength;
-            Label(panel, "SERVER ADDRESS  ·  PORT");
+            MenuButton(panel, "Host Game", OnHost, primary: true, height: 58f);
+            Spacer(panel, 4f);
+
+            ServerBrowserView.Create(panel, OnJoinListed, maxRows: 4);
+            Spacer(panel, 4f);
+
+            Label(panel, "OR JOIN BY IP  ·  PORT");
             var row = UIFactory.Create("AddressRow", panel);
             UIFactory.HorizontalLayout(row.gameObject, 10f);
             row.Height(46f);
@@ -393,19 +405,93 @@ namespace Showrunner.UI
             portField.characterLimit = 5;
             portField.gameObject.AddComponent<LayoutElement>().preferredWidth = 120f;
 
-            var tip = UIFactory.MakeText(panel, "Same PC: keep 127.0.0.1.  LAN: type the host's IPv4 address (ipconfig).",
-                15, UIFactory.MutedText, TextAnchor.UpperLeft);
-            tip.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tip.Height(40f);
-
-            MenuButton(panel, "Host Game", OnHost, primary: true, height: 58f);
-            MenuButton(panel, "Join Game", OnJoin);
-            MenuButton(panel, "Dedicated Server", OnServer, height: 44f);
+            var buttons = UIFactory.Create("JoinRow", panel);
+            UIFactory.HorizontalLayout(buttons.gameObject, 10f).childForceExpandWidth = true;
+            buttons.Height(50f);
+            MenuButton(buttons, "Join by IP", OnJoin, height: 50f);
+            MenuButton(buttons, "Dedicated Server", OnServer, height: 50f);
 
             mpStatus = UIFactory.MakeText(panel, "", 17, UIFactory.MutedText, TextAnchor.UpperLeft);
             mpStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
-            mpStatus.Height(44f);
+            mpStatus.Height(40f);
             return panel.GetComponent<CanvasGroup>();
+        }
+
+        void OnJoinListed(Showrunner.Multiplayer.LanServer server)
+        {
+            addressField.text = server.Address;
+            portField.text = server.Port.ToString();
+            OnJoin();
+        }
+
+        CanvasGroup BuildCustomizePanel()
+        {
+            var panel = SidePanel("CustomizePanel", "CUSTOMIZE", "Pick your runner's colour. Everyone sees it in multiplayer.");
+
+            var stage = UIFactory.MakeImage(panel, "Preview", UIFactory.FieldColor);
+            stage.Height(400f);
+            var raw = UIFactory.Create("Model", stage.transform).Stretch().gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            raw.color = new Color(1f, 1f, 1f, 0f);
+            preview = CharacterPreview.Create(raw, networkManagerRigPrefab != null ? networkManagerRigPrefab : MenuLaunch.NetworkRigPrefab, 480, 400);
+            if (!preview.HasModel)
+            {
+                var none = UIFactory.MakeText(stage.transform, "PREVIEW UNAVAILABLE", 18, UIFactory.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold);
+                none.rectTransform.Stretch();
+            }
+
+            colorNameText = UIFactory.MakeText(panel, "", 18, UIFactory.TextColor, TextAnchor.LowerLeft, FontStyle.Bold);
+            colorNameText.Height(30f);
+
+            var grid = UIFactory.Create("Swatches", panel);
+            var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            layout.cellSize = new Vector2(72f, 46f);
+            layout.spacing = new Vector2(8f, 8f);
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = 6;
+            int count = GameSettings.PlayerColors.Length;
+            grid.Height(Mathf.Ceil(count / 6f) * 54f);
+
+            swatchFrames.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                int index = i;
+                var frame = UIFactory.MakeImage(grid, "Swatch_" + GameSettings.PlayerColors[i].name, Color.clear, raycast: true);
+                var button = frame.gameObject.AddComponent<Button>();
+                button.targetGraphic = frame;
+                button.transition = Selectable.Transition.None;
+                button.onClick.AddListener(() => OnPickColor(index));
+
+                bool original = i == 0;
+                var inner = UIFactory.MakeImage(frame.transform, "Color",
+                    original ? new Color(0.55f, 0.58f, 0.62f) : GameSettings.PlayerColors[i].color).rectTransform;
+                inner.Stretch(4f);
+                if (original)
+                {
+                    var t = UIFactory.MakeText(inner, "ORIG", 14, new Color(0.08f, 0.08f, 0.1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    t.rectTransform.Stretch();
+                }
+                swatchFrames.Add(frame);
+            }
+
+            RefreshColorPicker();
+            return panel.GetComponent<CanvasGroup>();
+        }
+
+        void OnPickColor(int index)
+        {
+            GameSettings.PlayerColorIndex = index;
+            GameSettings.Save();
+            RefreshColorPicker();
+        }
+
+        void RefreshColorPicker()
+        {
+            int selected = GameSettings.PlayerColorIndex;
+            for (int i = 0; i < swatchFrames.Count; i++)
+                swatchFrames[i].color = i == selected ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
+            if (colorNameText != null) colorNameText.text = "COLOUR:  " + GameSettings.PlayerColors[selected].name;
+            if (preview != null) preview.SetColor(selected);
         }
 
         CanvasGroup BuildSettingsPanel()

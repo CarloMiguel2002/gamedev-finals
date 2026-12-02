@@ -18,6 +18,43 @@ namespace Showrunner.UI
             set => PlayerPrefs.SetString(PrefPlayerName, value ?? "");
         }
 
+        public const string PrefPlayerColor = "Showrunner.UI.PlayerColor";
+
+        /// <summary>Body colours offered in the main menu. Index 0 keeps the model's own colours.</summary>
+        public static readonly (string name, Color color)[] PlayerColors =
+        {
+            ("ORIGINAL", Color.white),
+            ("ORANGE", new Color(1f, 0.50f, 0.10f)),
+            ("RED", new Color(0.95f, 0.18f, 0.16f)),
+            ("PINK", new Color(1f, 0.38f, 0.72f)),
+            ("PURPLE", new Color(0.58f, 0.36f, 1f)),
+            ("BLUE", new Color(0.20f, 0.45f, 1f)),
+            ("CYAN", new Color(0.15f, 0.85f, 0.95f)),
+            ("GREEN", new Color(0.30f, 0.90f, 0.30f)),
+            ("YELLOW", new Color(1f, 0.86f, 0.18f)),
+            ("WHITE", new Color(0.97f, 0.97f, 0.97f)),
+            ("BLACK", new Color(0.16f, 0.16f, 0.18f)),
+        };
+
+        public static int PlayerColorIndex
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(PrefPlayerColor, 0), 0, PlayerColors.Length - 1);
+            set => PlayerPrefs.SetInt(PrefPlayerColor, Mathf.Clamp(value, 0, PlayerColors.Length - 1));
+        }
+
+        /// <summary>The chosen body colour for networking (alpha 0 = keep the model's own colours).</summary>
+        public static Color32 PlayerColor32
+        {
+            get
+            {
+                int i = PlayerColorIndex;
+                if (i == 0) return new Color32(0, 0, 0, 0);
+                Color32 c = PlayerColors[i].color;
+                c.a = 255;
+                return c;
+            }
+        }
+
         public const float DefaultSensitivity = 1f;
         public const float DefaultFov = 90f;
         public const float DefaultVolume = 1f;

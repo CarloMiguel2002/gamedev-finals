@@ -365,6 +365,9 @@ namespace Showrunner.UI
             PlayerPrefs.SetInt(PrefPort, port);
             GameSettings.PlayerName = NetworkPlayer.SanitizeName(nameField.text);
             NetworkPlayer.LocalName = GameSettings.PlayerName;
+            NetworkPlayer.LocalColor = GameSettings.PlayerColor32;
+            LanDiscovery.ServerName = serverOnly ? "DEDICATED SERVER"
+                : (string.IsNullOrEmpty(GameSettings.PlayerName) ? "HOST" : GameSettings.PlayerName) + "'S GAME";
 
             var transport = nm.GetComponent<UnityTransport>();
             if (transport != null)
@@ -577,6 +580,15 @@ namespace Showrunner.UI
 
             ApplySettings();
             SetGameplayFocus(view == View.Playing);
+
+            // Offline player: use the colour picked in the main menu (networked players sync theirs via NetworkPlayer).
+            if (!player.TryGetComponent(out NetworkPlayer _))
+            {
+                if (!player.TryGetComponent(out PlayerTint tint)) tint = player.gameObject.AddComponent<PlayerTint>();
+                int colorIndex = GameSettings.PlayerColorIndex;
+                if (colorIndex > 0) tint.SetColor(GameSettings.PlayerColors[colorIndex].color);
+                else tint.ClearColor();
+            }
         }
 
         // ------------------------------------------------------------------ settings
@@ -949,12 +961,16 @@ namespace Showrunner.UI
             // ---- Multiplayer column: address + Host / Join / Server / Back
             var mp = MenuColumn(panel, "MultiplayerColumn");
             multiplayerColumn = mp.gameObject;
-            MenuHeader(mp, "MULTIPLAYER", 72, "Host a game for friends on your network, or join one by IP.");
+            MenuHeader(mp, "MULTIPLAYER", 64, "Host a race, pick a game on your network, or join by IP.");
 
             Label(mp, "YOUR NAME");
             nameField = UIFactory.MakeInputField(mp, GameSettings.PlayerName, "PLAYER", InputField.ContentType.Standard);
             nameField.characterLimit = NetworkPlayer.MaxNameLength;
-            Label(mp, "SERVER ADDRESS  ·  PORT");
+            UIFactory.MakeButton(mp, "Host Game", OnHost, primary: true, height: 56f);
+
+            ServerBrowserView.Create(mp, OnJoinListed, maxRows: 3);
+
+            Label(mp, "OR JOIN BY IP  ·  PORT");
             var row = UIFactory.Create("AddressRow", mp);
             UIFactory.HorizontalLayout(row.gameObject, 10f);
             row.Height(46f);
@@ -963,16 +979,13 @@ namespace Showrunner.UI
             portField = UIFactory.MakeInputField(row, port.ToString(), "7777", InputField.ContentType.IntegerNumber);
             portField.characterLimit = 5;
             portField.gameObject.AddComponent<LayoutElement>().preferredWidth = 120f;
-            var tip = UIFactory.MakeText(mp, "Joining on this PC? Leave 127.0.0.1. Over LAN, enter the host's IPv4 address.",
-                15, UIFactory.MutedText, TextAnchor.UpperLeft);
-            tip.horizontalOverflow = HorizontalWrapMode.Wrap;
-            tip.Height(40f);
 
-            UIFactory.MakeButton(mp, "Host Game", OnHost, primary: true, height: 60f);
-            UIFactory.MakeButton(mp, "Join Game", OnJoin);
-            UIFactory.MakeButton(mp, "Dedicated Server", OnDedicatedServer, height: 44f);
-            Spacer(mp, 6f);
-            UIFactory.MakeButton(mp, "Back", () => ShowView(View.MainMenu), height: 44f);
+            var joinRow = UIFactory.Create("JoinRow", mp);
+            UIFactory.HorizontalLayout(joinRow.gameObject, 10f).childForceExpandWidth = true;
+            joinRow.Height(48f);
+            UIFactory.MakeButton(joinRow, "Join by IP", OnJoin, height: 48f);
+            UIFactory.MakeButton(joinRow, "Server", OnDedicatedServer, height: 48f);
+            UIFactory.MakeButton(joinRow, "Back", () => ShowView(View.MainMenu), height: 48f);
 
             mpStatusText = StatusText(mp);
 
@@ -982,9 +995,16 @@ namespace Showrunner.UI
             controls.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(96f, 40f), new Vector2(1400f, 24f));
         }
 
+        void OnJoinListed(LanServer server)
+        {
+            addressField.text = server.Address;
+            portField.text = server.Port.ToString();
+            OnJoin();
+        }
+
         static RectTransform MenuColumn(Transform panel, string name)
         {
-            var col = UIFactory.Create(name, panel).Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(96f, 0f), new Vector2(500f, 900f));
+            var col = UIFactory.Create(name, panel).Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(96f, 0f), new Vector2(500f, 1000f));
             UIFactory.VerticalLayout(col.gameObject, 12f, null, TextAnchor.MiddleLeft);
             return col;
         }

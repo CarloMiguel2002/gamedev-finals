@@ -55,10 +55,31 @@ namespace Showrunner.Multiplayer
             }
         }
 
+        // ---- Body colour, set by the owner on spawn from LocalColor (picked in the main menu). Alpha 0 = model's own colours.
+        /// <summary>Colour the local player will use; set by the UI before hosting/joining.</summary>
+        public static Color32 LocalColor { get; set; } = new Color32(0, 0, 0, 0);
+
+        readonly NetworkVariable<Color32> playerColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public bool HasCustomColor => playerColor.Value.a > 0;
+        public Color CustomColor => (Color)playerColor.Value;
+
+        PlayerTint tint;
+
+        void OnColorChanged(Color32 previous, Color32 current) => ApplyColor();
+
+        void ApplyColor()
+        {
+            if (tint == null) return;
+            if (HasCustomColor) tint.SetColor(CustomColor);
+            else tint.ClearColor();
+        }
+
         public static string SanitizeName(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return "";
-            string n = raw.Trim().ToUpperInvariant();
+            string n = raw.Trim().ToUpperInvariant().Replace('|', '/');
             return n.Length > MaxNameLength ? n.Substring(0, MaxNameLength) : n;
         }
 
@@ -83,6 +104,7 @@ namespace Showrunner.Multiplayer
             characterController = GetComponent<CharacterController>();
             inputs = GetComponent<PlayerInputState>();
             bodyAnimator = GetComponent<PlayerBodyAnimator>();
+            if (!TryGetComponent(out tint)) tint = gameObject.AddComponent<PlayerTint>();
 
             CollectOwnerOnlyBehaviour<PlayerMovement>();
             CollectOwnerOnlyBehaviour<PlayerLook>();
@@ -103,10 +125,12 @@ namespace Showrunner.Multiplayer
         {
             base.OnNetworkSpawn();
             if (!All.Contains(this)) All.Add(this);
+            playerColor.OnValueChanged += OnColorChanged;
 
             if (IsOwner)
             {
                 LocalPlayer = this;
+                playerColor.Value = LocalColor;
                 string localName = SanitizeName(LocalName);
                 if (localName.Length > 0)
                 {
@@ -127,10 +151,12 @@ namespace Showrunner.Multiplayer
                 SetOwnerComponentsEnabled(false);
                 if (bodyAnimator != null) bodyAnimator.SetRemoteProxy(true);
             }
+            ApplyColor();
         }
 
         public override void OnNetworkDespawn()
         {
+            playerColor.OnValueChanged -= OnColorChanged;
             All.Remove(this);
             if (LocalPlayer == this) LocalPlayer = null;
             base.OnNetworkDespawn();
