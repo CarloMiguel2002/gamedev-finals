@@ -84,7 +84,7 @@ namespace Showrunner.UI
         RectTransform speedFill;
         Image fadeImage;
         CanvasGroup toastGroup;
-        InputField addressField, portField;
+        InputField addressField, portField, nameField;
 
         // State
         PlayerMovement player;
@@ -363,6 +363,8 @@ namespace Showrunner.UI
             if (ushort.TryParse(portField.text, out ushort parsed)) port = parsed;
             PlayerPrefs.SetString(PrefAddress, address);
             PlayerPrefs.SetInt(PrefPort, port);
+            GameSettings.PlayerName = NetworkPlayer.SanitizeName(nameField.text);
+            NetworkPlayer.LocalName = GameSettings.PlayerName;
 
             var transport = nm.GetComponent<UnityTransport>();
             if (transport != null)
@@ -833,6 +835,9 @@ namespace Showrunner.UI
             hudRoot = UIFactory.Create("HUD", root).Stretch().gameObject;
             var hud = hudRoot.transform;
 
+            // --- Arrows + names above other players (first child, so the rest of the HUD draws on top)
+            PlayerNameplates.Create(hud);
+
             // --- Bottom-left: speedometer
             var speedBox = UIFactory.Create("Speed", hud).Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(48f, 44f), new Vector2(360f, 130f));
 
@@ -946,6 +951,9 @@ namespace Showrunner.UI
             multiplayerColumn = mp.gameObject;
             MenuHeader(mp, "MULTIPLAYER", 72, "Host a game for friends on your network, or join one by IP.");
 
+            Label(mp, "YOUR NAME");
+            nameField = UIFactory.MakeInputField(mp, GameSettings.PlayerName, "PLAYER", InputField.ContentType.Standard);
+            nameField.characterLimit = NetworkPlayer.MaxNameLength;
             Label(mp, "SERVER ADDRESS  ·  PORT");
             var row = UIFactory.Create("AddressRow", mp);
             UIFactory.HorizontalLayout(row.gameObject, 10f);

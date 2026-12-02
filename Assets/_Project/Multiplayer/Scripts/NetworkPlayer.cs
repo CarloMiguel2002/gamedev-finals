@@ -36,7 +36,31 @@ namespace Showrunner.Multiplayer
         /// <summary>Finish time in seconds, or -1 if not finished.</summary>
         public float RaceFinishTime => raceFinishTime.Value;
         public bool RaceFinished => raceFinishTime.Value >= 0f;
-        public string DisplayName => $"PLAYER {OwnerClientId + 1}";
+        // ---- Player name, set by the owner on spawn from LocalName (entered in the Multiplayer menu).
+        public const int MaxNameLength = 14; // fits FixedString32Bytes even with 2-byte characters
+
+        /// <summary>Name the local player will use; set by the UI before hosting/joining.</summary>
+        public static string LocalName { get; set; } = "";
+
+        readonly NetworkVariable<Unity.Collections.FixedString32Bytes> playerName =
+            new NetworkVariable<Unity.Collections.FixedString32Bytes>(default,
+                NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public string DisplayName
+        {
+            get
+            {
+                string n = playerName.Value.ToString();
+                return string.IsNullOrWhiteSpace(n) ? $"PLAYER {OwnerClientId + 1}" : n;
+            }
+        }
+
+        public static string SanitizeName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string n = raw.Trim().ToUpperInvariant();
+            return n.Length > MaxNameLength ? n.Substring(0, MaxNameLength) : n;
+        }
 
         /// <summary>Owner only: publish this player's race progress to everyone.</summary>
         public void PublishRaceProgress(int checkpoint, float distance, float finishTime)
@@ -83,6 +107,12 @@ namespace Showrunner.Multiplayer
             if (IsOwner)
             {
                 LocalPlayer = this;
+                string localName = SanitizeName(LocalName);
+                if (localName.Length > 0)
+                {
+                    try { playerName.Value = new Unity.Collections.FixedString32Bytes(localName); }
+                    catch (System.Exception) { /* too many bytes (e.g. emoji): keep default "PLAYER N" */ }
+                }
                 gameObject.tag = localPlayerTag;
                 SetOwnerComponentsEnabled(true);
                 if (bodyAnimator != null) bodyAnimator.SetRemoteProxy(false);

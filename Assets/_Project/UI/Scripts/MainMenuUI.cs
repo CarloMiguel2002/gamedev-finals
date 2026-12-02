@@ -64,7 +64,7 @@ namespace Showrunner.UI
         readonly Dictionary<Panel, CanvasGroup> panels = new Dictionary<Panel, CanvasGroup>();
         Panel openPanel = Panel.None;
 
-        InputField addressField, portField;
+        InputField addressField, portField, nameField;
         Text mainStatus, mpStatus;
         Slider sensSlider, fovSlider, volSlider;
         Text sensValue, fovValue, volValue;
@@ -162,6 +162,7 @@ namespace Showrunner.UI
                 }
                 GameSettings.Address = address;
                 GameSettings.Port = port;
+                GameSettings.PlayerName = Showrunner.Multiplayer.NetworkPlayer.SanitizeName(nameField.text);
                 GameSettings.Save();
                 MenuLaunch.Address = address;
                 MenuLaunch.Port = port;
@@ -378,6 +379,10 @@ namespace Showrunner.UI
         {
             var panel = SidePanel("MultiplayerPanel", "MULTIPLAYER", "Host a match or join a friend by IP.");
 
+            Label(panel, "YOUR NAME");
+            nameField = UIFactory.MakeInputField(panel, GameSettings.PlayerName, "PLAYER",
+                InputField.ContentType.Standard);
+            nameField.characterLimit = Showrunner.Multiplayer.NetworkPlayer.MaxNameLength;
             Label(panel, "SERVER ADDRESS  ·  PORT");
             var row = UIFactory.Create("AddressRow", panel);
             UIFactory.HorizontalLayout(row.gameObject, 10f);

@@ -10,6 +10,13 @@ namespace Showrunner.UI
         public const string PrefVolume = "Showrunner.UI.Volume";
         public const string PrefAddress = "Showrunner.UI.Address";
         public const string PrefPort = "Showrunner.UI.Port";
+        public const string PrefPlayerName = "Showrunner.UI.PlayerName";
+
+        public static string PlayerName
+        {
+            get => PlayerPrefs.GetString(PrefPlayerName, "");
+            set => PlayerPrefs.SetString(PrefPlayerName, value ?? "");
+        }
 
         public const float DefaultSensitivity = 1f;
         public const float DefaultFov = 90f;
